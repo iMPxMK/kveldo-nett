@@ -54,6 +54,7 @@ async function tmdb(path, params = {}) {
     calls++;
     if (calls % 35 === 0) await sleep(1200); // hold oss godt under grensen
     const r = await fetch(u, { headers: { Authorization: "Bearer " + TMDB, accept: "application/json" } });
+    if (r.status === 401) throw new Error("TMDB godtar ikke TMDB_TOKEN. Bruk den lange koden, «API Read Access Token».");
     if (r.status === 429) { await sleep(3000 * (tries + 1)); continue; }
     if (!r.ok) { if (r.status === 404) return null; await sleep(1000); continue; }
     return r.json();
@@ -147,7 +148,9 @@ async function main() {
       try {
         const r = await fetch(`https://www.omdbapi.com/?apikey=${OMDB}&i=${d.imdbId}`);
         const j = await r.json();
-        if (j.Response === "False") { if (/limit/i.test(j.Error || "")) break; ratings[d.imdbId] = { ts: NOW }; continue; }
+        if (j.Response === "False") {
+          if (/limit|api key/i.test(j.Error || "")) { console.log("::warning::OMDb stoppet:", String(j.Error).replaceAll(OMDB, "***")); break; }
+          ratings[d.imdbId] = { ts: NOW }; continue; }
         const rt = (j.Ratings || []).find(x => /Rotten/.test(x.Source))?.Value || "";
         ratings[d.imdbId] = {
           imdb: j.imdbRating && j.imdbRating !== "N/A" ? j.imdbRating.replace(".", ",") : "",
@@ -157,7 +160,7 @@ async function main() {
         };
       } catch { /* prøv igjen i morgen */ }
     }
-    console.log("OMDb-oppslag i natt:", used);
+    console.log("OMDb-oppslag i natt:", used, "– titler med IMDb-tall totalt:", Object.values(ratings).filter(r => r.imdb).length);
   }
 
   // 5) Lag katalogen appen leser
@@ -179,6 +182,10 @@ async function main() {
     });
   }
   out.sort((a, b) => b.pop - a.pop);
+
+  // skriv aldri over en god katalog med en nesten tom en
+  const old = await readJSON("data/catalog.json", null);
+  if (out.length < Math.max(200, (old?.count || 0) * 0.5)) throw new Error(`Bare ${out.length} titler funnet, så katalogen beholdes som den var.`);
 
   await writeFile("data/details.json", JSON.stringify(details));
   await writeFile("data/ratings.json", JSON.stringify(ratings));
