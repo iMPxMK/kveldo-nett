@@ -1,0 +1,196 @@
+// Kveldo – nattjobb som bygger filmkatalogen for Norge.
+// Kjøres av GitHub Actions hver natt. Bruker ikke Claude.
+// Kilder: TMDB (titler, handling, lengde, sjanger) og JustWatch via TMDB (hvor den strømmes i Norge),
+// OMDb (IMDb-, Rotten Tomatoes- og Metacritic-tall).
+// Trenger to hemmeligheter i GitHub: TMDB_TOKEN og OMDB_KEY.
+
+import { readFile, writeFile, mkdir } from "node:fs/promises";
+
+const TMDB = process.env.TMDB_TOKEN;
+const OMDB = process.env.OMDB_KEY;
+if (!TMDB) { console.error("Mangler TMDB_TOKEN"); process.exit(1); }
+
+const REGION = "NO";
+const PAGES_POPULAR = { movie: 25, tv: 15 };   // 20 titler per side
+const PAGES_NEW = { movie: 5, tv: 4 };
+const MIN_VOTES = { movie: 25, tv: 15 };       // filtrer bort ukjente småtitler
+const OMDB_BUDGET = OMDB ? 950 : 0;            // gratisnøkkel: 1 000 per døgn
+const RATING_MAX_AGE = 14 * 864e5;             // sjekk tallene på nytt etter 14 dager
+const NOW = Date.now();
+const TODAY = new Date().toISOString().slice(0, 10);
+const TODAY_NO = new Date().toLocaleDateString("nb-NO", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Oslo" });
+
+// Tjenestene vi bryr oss om, med nøklene appen bruker
+const SERVICES = [
+  ["netflix", /^Netflix$/i],
+  ["hbo", /^(HBO Max|Max)$/i],
+  ["prime", /^Amazon Prime Video$/i],
+  ["disney", /^Disney Plus$/i],
+  ["sky", /^SkyShowtime$/i],
+  ["viaplay", /^Viaplay$/i],
+  ["tv2", /^TV ?2 Play$/i],
+  ["nrk", /^NRK TV$/i],
+  ["apple", /^Apple TV( Plus|\+)?$/i],
+];
+
+const GENRE = {
+  28: "action", 12: "eventyr", 16: "animasjon", 35: "komedie", 80: "krim", 99: "dokumentar", 18: "drama",
+  10751: "familie", 14: "fantasy", 36: "historie", 27: "skrekk", 10402: "musikk", 9648: "mysterium",
+  10749: "romantikk", 878: "sci-fi", 10770: "TV-film", 53: "thriller", 10752: "krig", 37: "western",
+  10759: "action og eventyr", 10762: "barn", 10763: "nyheter", 10764: "reality", 10765: "sci-fi og fantasy",
+  10766: "såpe", 10767: "talkshow", 10768: "krig og politikk",
+};
+const MOOD = {
+  le: [35], spenning: [53, 80, 9648, 27], action: [28, 12, 10759],
+  smart: [878, 99, 9648, 36, 10765], koselig: [10751, 10749, 16, 14, 10402],
+};
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let calls = 0;
+async function tmdb(path, params = {}) {
+  const u = new URL("https://api.themoviedb.org/3" + path);
+  for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== "") u.searchParams.set(k, v);
+  for (let tries = 0; tries < 5; tries++) {
+    calls++;
+    if (calls % 35 === 0) await sleep(1200); // hold oss godt under grensen
+    const r = await fetch(u, { headers: { Authorization: "Bearer " + TMDB, accept: "application/json" } });
+    if (r.status === 429) { await sleep(3000 * (tries + 1)); continue; }
+    if (!r.ok) { if (r.status === 404) return null; await sleep(1000); continue; }
+    return r.json();
+  }
+  return null;
+}
+
+async function readJSON(p, fallback) { try { return JSON.parse(await readFile(p, "utf8")); } catch { return fallback; } }
+
+async function main() {
+  await mkdir("data", { recursive: true });
+  const details = await readJSON("data/details.json", {});   // tmdb-id -> grunndata (endres sjelden)
+  const ratings = await readJSON("data/ratings.json", {});   // imdb-id -> tall + tidspunkt
+  const firstRun = Object.keys(details).length === 0;          // første natt: alt er «gammelt» unntatt helt ferske utgivelser
+
+  // 1) Finn tjeneste-id-ene i Norge
+  const prov = {};
+  for (const type of ["movie", "tv"]) {
+    const res = await tmdb(`/watch/providers/${type}`, { watch_region: REGION });
+    for (const p of res?.results || []) for (const [key, re] of SERVICES) if (re.test(p.provider_name)) (prov[key] ||= new Set()).add(p.provider_id);
+  }
+  console.log("Tjenester funnet:", Object.fromEntries(Object.entries(prov).map(([k, s]) => [k, [...s]])));
+
+  // 2) Hent titler per tjeneste: mest populære + nyeste
+  const seen = new Map(); // "movie:123" -> {type,id,services:Set,pop}
+  for (const [key, ids] of Object.entries(prov)) {
+    const pid = [...ids].join("|");
+    for (const type of ["movie", "tv"]) {
+      const dateKey = type === "movie" ? "primary_release_date" : "first_air_date";
+      const runs = [
+        { sort_by: "popularity.desc", pages: PAGES_POPULAR[type] },
+        { sort_by: `${dateKey}.desc`, pages: PAGES_NEW[type], [`${dateKey}.lte`]: TODAY, "vote_count.gte": 3 },
+      ];
+      for (const run of runs) {
+        for (let page = 1; page <= run.pages; page++) {
+          const { pages, ...extra } = run;
+          const res = await tmdb(`/discover/${type}`, {
+            watch_region: REGION, with_watch_providers: pid, with_watch_monetization_types: "flatrate|free|ads",
+            language: "nb-NO", page, "vote_count.gte": MIN_VOTES[type], ...extra,
+          });
+          const list = res?.results || [];
+          for (const x of list) {
+            const k = `${type}:${x.id}`;
+            const s = seen.get(k) || { type, id: x.id, services: new Set(), pop: 0 };
+            s.services.add(key); s.pop = Math.max(s.pop, x.popularity || 0);
+            seen.set(k, s);
+          }
+          if (!res || page >= (res.total_pages || 0)) break;
+        }
+      }
+    }
+  }
+  console.log("Titler på norske strømmetjenester:", seen.size);
+
+  // 3) Grunndata for titler vi ikke har fra før (handling på norsk, lengde, imdb-id)
+  let fresh = 0;
+  for (const s of seen.values()) {
+    const k = `${s.type}:${s.id}`;
+    if (details[k]) continue;
+    const d = await tmdb(`/${s.type}/${s.id}`, { language: "nb-NO", append_to_response: "external_ids" });
+    if (!d) continue;
+    let overview = d.overview || "";
+    if (!overview) { const en = await tmdb(`/${s.type}/${s.id}`, { language: "en-US" }); overview = en?.overview || ""; }
+    const date = s.type === "movie" ? d.release_date : d.first_air_date;
+    details[k] = {
+      t: s.type === "movie" ? (d.title || d.original_title) : (d.name || d.original_name),
+      ot: s.type === "movie" ? d.original_title : d.original_name,
+      y: date ? +date.slice(0, 4) : 0, date: date || "",
+      k: s.type === "movie" ? "film" : "serie",
+      g: (d.genres || []).map(g => g.id),
+      min: s.type === "movie" ? (d.runtime || 0) : 0,
+      imdbId: d.external_ids?.imdb_id || d.imdb_id || "",
+      h: overview.slice(0, 600),
+      lang: d.original_language || "",
+      // når Kveldo så tittelen første gang (brukes på «Nytt»-siden)
+      fs: firstRun ? (date && Date.parse(date) > NOW - 42 * 864e5 ? Date.parse(date) : 0) : NOW,
+    };
+    fresh++;
+  }
+  console.log("Nye titler hentet:", fresh);
+
+  // 4) Tall fra OMDb: først titler uten tall, så de mest populære med gamle tall
+  if (OMDB_BUDGET) {
+    const byPop = [...seen.values()].sort((a, b) => b.pop - a.pop).map(s => details[`${s.type}:${s.id}`]).filter(d => d && d.imdbId);
+    const missing = byPop.filter(d => !ratings[d.imdbId]);
+    const stale = byPop.filter(d => ratings[d.imdbId] && NOW - ratings[d.imdbId].ts > RATING_MAX_AGE);
+    let used = 0;
+    for (const d of [...missing, ...stale]) {
+      if (used >= OMDB_BUDGET) break;
+      used++;
+      try {
+        const r = await fetch(`https://www.omdbapi.com/?apikey=${OMDB}&i=${d.imdbId}`);
+        const j = await r.json();
+        if (j.Response === "False") { if (/limit/i.test(j.Error || "")) break; ratings[d.imdbId] = { ts: NOW }; continue; }
+        const rt = (j.Ratings || []).find(x => /Rotten/.test(x.Source))?.Value || "";
+        ratings[d.imdbId] = {
+          imdb: j.imdbRating && j.imdbRating !== "N/A" ? j.imdbRating.replace(".", ",") : "",
+          rt: rt ? rt.replace("%", " %") : "",
+          mc: j.Metascore && j.Metascore !== "N/A" ? j.Metascore : "",
+          ts: NOW,
+        };
+      } catch { /* prøv igjen i morgen */ }
+    }
+    console.log("OMDb-oppslag i natt:", used);
+  }
+
+  // 5) Lag katalogen appen leser
+  const sixWeeks = NOW - 42 * 864e5;
+  const out = [];
+  for (const s of seen.values()) {
+    const d = details[`${s.type}:${s.id}`];
+    if (!d || !d.t) continue;
+    const r = (d.imdbId && ratings[d.imdbId]) || {};
+    const svc = SERVICES.map(([k]) => k).filter(k => s.services.has(k));
+    const moods = Object.entries(MOOD).filter(([, ids]) => d.g.some(g => ids.includes(g))).map(([m]) => m);
+    const first = (d.h.match(/^.{20,180}?[.!?](\s|$)/) || [d.h.slice(0, 160)])[0].trim();
+    out.push({
+      t: d.t, y: d.y, k: d.k, g: d.g.map(g => GENRE[g]).filter(Boolean).slice(0, 3).join(", "),
+      min: d.min, imdb: r.imdb || "", rt: r.rt || "", mc: r.mc || "", lb: "",
+      p: svc[0] || "", ps: svc, nye: !!d.date && Date.parse(d.date) > sixWeeks,
+      d: first, h: d.h, pr: svc.length ? "Inkludert i " + svc.map(k => NAMES[k]).join(", ") : "",
+      chk: TODAY_NO, ts: NOW, fs: d.fs || 0, mood: moods.length ? moods : ["spenning"], pop: Math.round(s.pop), id: `${s.type}:${s.id}`,
+    });
+  }
+  out.sort((a, b) => b.pop - a.pop);
+
+  await writeFile("data/details.json", JSON.stringify(details));
+  await writeFile("data/ratings.json", JSON.stringify(ratings));
+  const newTonight = out.filter(x => x.fs && x.fs >= NOW - 864e5).length;
+  await writeFile("data/catalog.json", JSON.stringify({ newTonight,
+    updated: new Date().toISOString(), region: REGION, count: out.length,
+    source: "TMDB og JustWatch (strømmedata), OMDb (ratinger)", titles: out,
+  }));
+  const per = Object.fromEntries(SERVICES.map(([k]) => [k, out.filter(x => x.ps.includes(k)).length]));
+  console.log("Katalog skrevet:", out.length, "titler", per, "TMDB-kall:", calls);
+}
+
+const NAMES = { netflix: "Netflix", hbo: "HBO Max", prime: "Prime Video", disney: "Disney+", sky: "SkyShowtime", viaplay: "Viaplay", tv2: "TV 2 Play", nrk: "NRK TV", apple: "Apple TV" };
+
+main().catch(e => { console.error(e); process.exit(1); });
