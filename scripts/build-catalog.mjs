@@ -183,7 +183,7 @@ async function main() {
     const first = (d.h.match(/^.{20,180}?[.!?](\s|$)/) || [d.h.length > 160 ? d.h.slice(0, 158).replace(/\s+\S*$/, "") + " …" : d.h])[0].trim();
     const all = d.g.map(g => GENRE[g]).filter(Boolean), dec = n => n ? n.toFixed(1).replace(".", ",") : "";
     const x = {
-      t: d.t, y: d.y, k: d.k, g: all.slice(0, 3).join(", "), gs: all.length > 3 ? all.join(", ") : "",
+      t: d.t, ot: d.ot && d.ot !== d.t && /[a-z]/i.test(d.ot) ? d.ot : "", y: d.y, k: d.k, g: all.slice(0, 3).join(", "), gs: all.length > 3 ? all.join(", ") : "",
       min: d.min, imdb: r.imdb, rt: r.rt, mc: r.mc, rd: r.imdb || r.rt || r.mc ? Math.floor(r.ts / 864e5) : 0, tm: dec(s.tm),
       p: svc[0], ps: svc, nye: !!d.date && Date.parse(d.date) > sixWeeks,
       d: first, h: d.h, hl: d.h ? d.hl : "", la: d.lang, fs: d.fs, mood: moods, pop: Math.round(s.pop), id: `${s.type}:${s.id}`, ii: d.imdbId,
