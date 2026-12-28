@@ -18,7 +18,6 @@ const OMDB_BUDGET = OMDB ? 950 : 0;            // gratisnøkkel: 1 000 per døgn
 const RATING_MAX_AGE = 14 * 864e5;             // sjekk tallene på nytt etter 14 dager
 const NOW = Date.now();
 const TODAY = new Date().toISOString().slice(0, 10);
-const TODAY_NO = new Date().toLocaleDateString("nb-NO", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Oslo" });
 
 // Tjenestene vi bryr oss om, med nøklene appen bruker
 const SERVICES = [
@@ -98,8 +97,9 @@ async function main() {
           const list = res?.results || [];
           for (const x of list) {
             const k = `${type}:${x.id}`;
-            const s = seen.get(k) || { type, id: x.id, services: new Set(), pop: 0 };
+            const s = seen.get(k) || { type, id: x.id, services: new Set(), pop: 0, tm: 0 };
             s.services.add(key); s.pop = Math.max(s.pop, x.popularity || 0);
+            if (x.vote_count >= 50) s.tm = x.vote_average || 0;   // TMDB-brukernes snitt, vises til IMDb-tallet er hentet
             seen.set(k, s);
           }
           if (!res || page >= (res.total_pages || 0)) break;
@@ -113,15 +113,22 @@ async function main() {
   let fresh = 0;
   for (const s of seen.values()) {
     const k = `${s.type}:${s.id}`;
-    if (details[k]) continue;
-    const d = await tmdb(`/${s.type}/${s.id}`, { language: "nb-NO", append_to_response: "external_ids" });
+    if (details[k]?.v === 2) continue;
+    const d = await tmdb(`/${s.type}/${s.id}`, { language: "nb-NO", append_to_response: "external_ids,translations" });
     if (!d) continue;
-    let overview = d.overview || "";
-    if (!overview) { const en = await tmdb(`/${s.type}/${s.id}`, { language: "en-US" }); overview = en?.overview || ""; }
+    // norsk tittel og handling hvis de finnes, ellers engelsk
+    const tr = lang => (d.translations?.translations || []).filter(x => x.iso_639_1 === lang).map(x => x.data || {});
+    const first = (langs, field) => { for (const l of langs) for (const x of tr(l)) { const v = x[field]; if (v && v.trim()) return v.trim(); } return ""; };
+    const NO = ["nb", "no", "nn"], tf = s.type === "movie" ? "title" : "name";
+    const orig = s.type === "movie" ? d.original_title : d.original_name;
+    const latin = t => /[a-zæøå0-9]/i.test(t || "") && !/[^\u0000-\u024F\u1E00-\u1EFF\u2000-\u22FF]/.test(t);
+    const own = ["en", "no", "nb", "nn", "sv", "da"].includes(d.original_language) ? orig : "";
+    const title = [first(NO, tf), own, first(["en"], tf), orig, d.title || d.name].find(latin);
+    if (!title) continue;   // ingen lesbar tittel på norsk eller engelsk
+    const hNo = first(NO, "overview"), overview = hNo || first(["en"], "overview") || d.overview || "";
     const date = s.type === "movie" ? d.release_date : d.first_air_date;
     details[k] = {
-      t: s.type === "movie" ? (d.title || d.original_title) : (d.name || d.original_name),
-      ot: s.type === "movie" ? d.original_title : d.original_name,
+      v: 2, t: title, ot: orig, hl: hNo ? "" : "en",
       y: date ? +date.slice(0, 4) : 0, date: date || "",
       k: s.type === "movie" ? "film" : "serie",
       g: (d.genres || []).map(g => g.id),
@@ -130,7 +137,7 @@ async function main() {
       h: overview.slice(0, 600),
       lang: d.original_language || "",
       // når Kveldo så tittelen første gang (brukes på «Nytt»-siden)
-      fs: firstRun ? (date && Date.parse(date) > NOW - 42 * 864e5 ? Date.parse(date) : 0) : NOW,
+      fs: details[k] ? details[k].fs || 0 : firstRun ? (date && Date.parse(date) > NOW - 42 * 864e5 ? Date.parse(date) : 0) : NOW,
     };
     fresh++;
   }
@@ -139,7 +146,7 @@ async function main() {
   // 4) Tall fra OMDb: først titler uten tall, så de mest populære med gamle tall
   if (OMDB_BUDGET) {
     const byPop = [...seen.values()].sort((a, b) => b.pop - a.pop).map(s => details[`${s.type}:${s.id}`]).filter(d => d && d.imdbId);
-    const missing = byPop.filter(d => !ratings[d.imdbId]);
+    const missing = byPop.filter(d => !ratings[d.imdbId]).sort((a, b) => (a.k === "film" ? 0 : 1) - (b.k === "film" ? 0 : 1)); // film først, mest populære øverst
     const stale = byPop.filter(d => ratings[d.imdbId] && NOW - ratings[d.imdbId].ts > RATING_MAX_AGE);
     let used = 0;
     for (const d of [...missing, ...stale]) {
@@ -168,18 +175,21 @@ async function main() {
   const out = [];
   for (const s of seen.values()) {
     const d = details[`${s.type}:${s.id}`];
-    if (!d || !d.t) continue;
+    if (!d || !d.t || d.v !== 2) continue;
+    if (d.k === "film" && d.min > 0 && d.min < 40) continue;   // kortfilmer
     const r = (d.imdbId && ratings[d.imdbId]) || {};
     const svc = SERVICES.map(([k]) => k).filter(k => s.services.has(k));
     const moods = Object.entries(MOOD).filter(([, ids]) => d.g.some(g => ids.includes(g))).map(([m]) => m);
-    const first = (d.h.match(/^.{20,180}?[.!?](\s|$)/) || [d.h.slice(0, 160)])[0].trim();
-    out.push({
-      t: d.t, y: d.y, k: d.k, g: d.g.map(g => GENRE[g]).filter(Boolean).slice(0, 3).join(", "),
-      min: d.min, imdb: r.imdb || "", rt: r.rt || "", mc: r.mc || "", lb: "",
-      p: svc[0] || "", ps: svc, nye: !!d.date && Date.parse(d.date) > sixWeeks,
-      d: first, h: d.h, pr: svc.length ? "Inkludert i " + svc.map(k => NAMES[k]).join(", ") : "",
-      chk: TODAY_NO, ts: NOW, fs: d.fs || 0, mood: moods.length ? moods : ["spenning"], pop: Math.round(s.pop), id: `${s.type}:${s.id}`,
-    });
+    const first = (d.h.match(/^.{20,180}?[.!?](\s|$)/) || [d.h.length > 160 ? d.h.slice(0, 158).replace(/\s+\S*$/, "") + " …" : d.h])[0].trim();
+    const all = d.g.map(g => GENRE[g]).filter(Boolean), dec = n => n ? n.toFixed(1).replace(".", ",") : "";
+    const x = {
+      t: d.t, y: d.y, k: d.k, g: all.slice(0, 3).join(", "), gs: all.length > 3 ? all.join(", ") : "",
+      min: d.min, imdb: r.imdb, rt: r.rt, mc: r.mc, rd: r.imdb || r.rt || r.mc ? Math.floor(r.ts / 864e5) : 0, tm: dec(s.tm),
+      p: svc[0], ps: svc, nye: !!d.date && Date.parse(d.date) > sixWeeks,
+      d: first, h: d.h, hl: d.h ? d.hl : "", la: d.lang, fs: d.fs, mood: moods, pop: Math.round(s.pop), id: `${s.type}:${s.id}`, ii: d.imdbId,
+    };
+    for (const k in x) if (x[k] === "" || x[k] === 0 || x[k] === undefined || x[k] === false) delete x[k];   // mindre fil
+    out.push(x);
   }
   out.sort((a, b) => b.pop - a.pop);
 
@@ -197,7 +207,5 @@ async function main() {
   const per = Object.fromEntries(SERVICES.map(([k]) => [k, out.filter(x => x.ps.includes(k)).length]));
   console.log("Katalog skrevet:", out.length, "titler", per, "TMDB-kall:", calls);
 }
-
-const NAMES = { netflix: "Netflix", hbo: "HBO Max", prime: "Prime Video", disney: "Disney+", sky: "SkyShowtime", viaplay: "Viaplay", tv2: "TV 2 Play", nrk: "NRK TV", apple: "Apple TV" };
 
 main().catch(e => { console.error(e); process.exit(1); });
