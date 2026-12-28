@@ -1145,7 +1145,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
  <div class="panel" data-mt="smak"><h2>Sjangre</h2><p class="sub">Trykk én gang for «mer av», to ganger for «aldri», tre for nøytral.</p><div class="chips" id="genres"></div></div>
  <div class="panel" data-mt="smak"><h2>Smaken vår med egne ord</h2><textarea id="smak" rows="4" aria-label="Smaken vår"></textarea></div>
  <div class="panel" data-mt="inn"><h2>Innstillinger</h2><div class="set" id="settings"></div>
-  <div class="row"><button class="btn" id="copy" hidden style="display:none">Kopier profil til chatten</button><button class="btn ghost" id="introagain">Vis introen igjen</button></div>
+  <div class="row"><button class="btn" id="copy" hidden style="display:none">Lag tekst til Claude</button><button class="btn ghost" id="introagain">Vis introen igjen</button></div>
   <textarea id="copybox" rows="5" hidden aria-label="Profiltekst"></textarea>
   <p class="sub" id="saveinfo">Lagres på denne enheten.</p></div>
  <div class="panel" data-mt="inn"><h2>Flytt profilen</h2><p class="sub">Ta med terningkast, lister, smak og nivå til en annen utgave av Kveldo.</p><div class="flytt"><button class="btn" id="flut">Kopier profilen</button><button class="btn" id="flinn">Hent en profil</button></div><button class="btn ghost" id="flangre" hidden>Angre siste henting</button></div>
@@ -1250,7 +1250,7 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const enc=encodeURIComponent;
 const $=id=>document.getElementById(id);
-const norm=s=>String(s).toLowerCase().replace(/[^a-z0-9æøå]/g,"");
+const norm=s=>String(s).normalize("NFKC").toLowerCase().replace(/[^a-z0-9æøå]/g,"");
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1258,7 +1258,11 @@ const KEY="hvaskalvise-profil";
 let prof=clone(START),hadLocal=false,ans={};
 try{const s=localStorage.getItem(KEY);if(s){prof={...clone(START),...JSON.parse(s)};hadLocal=true}}catch(e){}
 const seenCount=()=>prof.likte.length+prof.ok.length+prof.ikke.length+prof.sett.length;
-const known=()=>new Set([...prof.likte,...prof.ok,...prof.ikke,...prof.sett,...prof.skip].map(norm));
+/* «Glass Onion» = «Glass Onion: A Knives Out Mystery», «Kingsman» = den første Kingsman, og originaltittel = norsk tittel */
+let alM=null;const grunn=t=>norm(String(t).split(":")[0].replace(/\s+the movie$/i,"")),utenP=t=>norm(String(t).replace(/\s*\([^)]*\)\s*$/,""));
+function alias(){if(alM&&alM.n===CAT.length&&alM.c===CAT[CAT.length-1])return alM;const e=new Map(),b=new Map(),til=(m,k,f)=>{if(k){const x=m.get(k);x?x.push(f):m.set(k,[f])}};for(const f of CAT){const k=norm(f.t),o=f.ot?norm(f.ot):"",g=grunn(f.t),h=f.ot?grunn(f.ot):"";til(e,k,f);if(o&&o!==k)til(e,o,f);if(f.k!=="serie"){if(g!==k)til(b,g,f);if(h&&h!==o&&h!==g)til(b,h,f)}}return alM={n:CAT.length,c:CAT[CAT.length-1],e,b}}
+function treff(t){const A=alias(),k=norm(t),p=utenP(t),e=A.e.get(k)||A.e.get(p);if(e)return e;const b=A.b.get(p);return b?[[...b].sort((x,y)=>(x.y||9999)-(y.y||9999))[0]]:[]}
+const known=()=>{const s=new Set();for(const l of["likte","ok","ikke","sett","skip"])for(const t of prof[l]){s.add(norm(t));for(const f of treff(t))s.add(norm(f.t))}return s};
 function fix(){
  for(const[k]of LISTS)if(!Array.isArray(prof[k]))prof[k]=[];
  for(const k of["subs","liker","aldri"])if(!Array.isArray(prof[k]))prof[k]=clone(START[k]||[]);
@@ -1276,10 +1280,36 @@ fix();
 const G=()=>prof.game;
 const eraOK=f=>({fersk:f.s?f.s>=freshFrom:!!f.nye,y2026:f.y>=2026,y2526:f.y>=2025,y2020:f.y>=2020,klassiker:f.y<2015,alle:true})[ans.era]??true;
 let dbRef=null,parRef=null,dbReady=false,chain=Promise.resolve(),DB=null;
+/* Lagring. Er Kveldo åpen flere steder, slås endringene sammen i stedet for at den siste sletter resten. */
+const SID=Math.random().toString(36).slice(2,9),INNST=["subs","liker","aldri","smak","kost","names","avatar","ans"],innst=()=>JSON.stringify(INNST.map(k=>prof[k]));
+let sistMerke,mnr=0,innstSist=innst(),skrivKo=false;
+const lokalt=()=>{try{localStorage.setItem(KEY,JSON.stringify(prof))}catch(e){}};
 function persist(){
- prof.ans=ans;
- try{localStorage.setItem(KEY,JSON.stringify(prof))}catch(e){}
- if(dbRef&&dbReady){const c=clone(prof);chain=chain.then(()=>dbRef.set(c)).catch(()=>{});if(prof.delt&&parRef)chain=chain.then(()=>parRef.set(c)).catch(()=>{})}
+ prof.ans=ans;const i=innst();if(i!==innstSist){innstSist=i;prof.sd=Date.now()}
+ lokalt();
+ if(dbRef&&dbReady&&!skrivKo){skrivKo=true;chain=chain.then(skriv).catch(e=>{console.error("LAGRE",e&&e.stack);skrivKo=false})}
+}
+async function skriv(){
+ const R=prof.delt&&parRef?parRef:dbRef,sn=await R.get();skrivKo=false;
+ if(sn&&sn.exists)taInn(sn.data());
+ prof.merke=SID+"-"+(++mnr);const c=clone(prof);await dbRef.set(c);if(c.delt&&parRef)await parRef.set(c);sistMerke=c.merke;lokalt();
+}
+/* tar inn det som er gjort på en annen enhet. Svarer true hvis noe var nytt. */
+function taInn(d){
+ if(!d||d.merke===sistMerke)return false;sistMerke=d.merke;const delt=prof.delt,n=synk(prof,hel(d));
+ for(const k in n)if(!["today","hall","swaps","shop","tonight","delt"].includes(k))prof[k]=n[k];prof.delt=delt;ans=prof.ans;innstSist=innst();fix();prof.ans=ans;
+ safe(renderTop);safe(newsBadge);if($("v-me").classList.contains("on")&&!$("sheet").classList.contains("on"))safe(renderMe);return true;
+}
+/* gjør en lagret profil komplett uten å røre den som er i bruk */
+function hel(x){const p0=prof,a0=ans;prof={...clone(START),...clone(x)};fix();prof.ans=ans;const u=prof;prof=p0;ans=a0;return u}
+/* a vinner når alt annet er likt; ellers gjelder det nyeste for hver tittel */
+function synk(a,b){
+ if((a.nullstilt||0)!==(b.nullstilt||0))return clone((a.nullstilt||0)>(b.nullstilt||0)?a:b);
+ const o=profSlaa(a,b),S=(b.sd||0)>(a.sd||0)?b:a,Lr=(b.learnedDate||0)>(a.learnedDate||0)?b:a;
+ for(const k of INNST)if(S[k]!==undefined)o[k]=clone(S[k]);o.sd=S.sd;for(const k of["learned","learnedTags","learnedAt","learnedDate"])if(Lr[k]!==undefined)o[k]=clone(Lr[k]);
+ o.newsSeen=[...new Set([...(a.newsSeen||[]),...(b.newsSeen||[])])];const sl=o.slettet={...(b.slettet||{})};for(const k in a.slettet||{})sl[k]=Math.max(sl[k]||0,a.slettet[k]);
+ for(const l of FLL)o[l]=o[l].filter(t=>{const k=norm(t),d=Math.max((o.meta[k]||{}).d||0,(o.ratings[k]||{}).d||0);if((sl[k]||0)>d){delete o.ratings[k];return false}return true});
+ return o;
 }
 /* ---- lyd og vibrasjon ---- */
 let AC=null;
@@ -1396,7 +1426,7 @@ document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.cl
 /* ---- kort og fakta ---- */
 const hue=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return h};
 /* terningkastet dere har gitt en tittel, 0 om ingen */
-const rOf=f=>(prof.ratings[norm(f.t)]||{}).r||0;
+const rOf=f=>{const R=prof.ratings,x=R[norm(f.t)]||f.ot&&R[norm(f.ot)];if(x)return x.r||0;const g=R[grunn(f.ot||f.t)]||R[grunn(f.t)];return g&&treff(g.t).includes(f)?g.r||0:0};
 /* filmbildet: en scene som passer sjangeren, alltid den samme for samme tittel. Ikke bilder fra filmen */
 const BVALG=[[/eventyr/i,["skip","skog"]],[/sci|rom(fart)?\b|framtid/i,["rom","rom2"]],[/mørk komedie|satire/i,["nisse","scene"]],[/spion/i,["spion","by"]],[/kupp|heist|ran\b/i,["kupp","by"]],[/western/i,["vei"]],[/action|katastrofe/i,["smell","vei"]],[/komedie|humor/i,["scene","nisse"]],[/krim|thriller|noir|gangster/i,["by","spion","fyr"]],[/mysteri|fantasy|grøsser/i,["skog","fyr"]],[/krig/i,["vei","smell"]],[/drama|roman|biografi|historie/i,["fyr","vei","skog"]]];
 let katM=null;const katG=t=>{if(!katM||katM.n!==CAT.length){katM={n:CAT.length,m:new Map(CAT.map(f=>[norm(f.t),f.g||""]))}}return katM.m.get(norm(t))||""};
@@ -1974,7 +2004,7 @@ const SJREG={"actionkomedie":h=>h("actionkomedie")||h("action")&&h("komedie"),"m
 const harSj=(f,x)=>{const g=(f.gs||f.g||"").toLowerCase(),h=k=>g.includes(k),k=x.toLowerCase();return(SJREG[k]||(h=>h(k)))(h)};
 const aldriOK=f=>!prof.aldri.some(x=>harSj(f,x))&&!/nyheter|talkshow|såpe|\bbarn\b/.test(f.gs||f.g||"");
 function velg(L,n,o){o=o||{};const aff=new Map(affinity()),vil=new Set(prof.vil.map(norm)),nå=new Date().getFullYear(),tall=x=>parseFloat(String(x||"").replace(",","."))||0;
- const kj=known(),R=L.filter(f=>aldriOK(f)&&!(f.ot&&kj.has(norm(f.ot)))).map(f=>{let s=0;const lk=prof.liker.filter(x=>harSj(f,x)).length;s+=Math.min(3,lk)*1.1;const gs=genresOf(f.g);if(gs.length)s+=gs.reduce((a,x)=>a+Math.tanh((aff.get(x)||0)/3),0)/gs.length*1.6;
+ const R=L.filter(aldriOK).map(f=>{let s=0;const lk=prof.liker.filter(x=>harSj(f,x)).length;s+=Math.min(3,lk)*1.1;const gs=genresOf(f.g);if(gs.length)s+=gs.reduce((a,x)=>a+Math.tanh((aff.get(x)||0)/3),0)/gs.length*1.6;
   const im=tall(f.imdb),tm=tall(f.tm),v=im||(tm?tm-.2:0);s+=v?Math.max(-4,Math.min(2.6,(v-6.6)*1.5)):-1.2;const rt=parseInt(f.rt);if(rt)s+=(rt-65)/40*.6;
   s+=Math.min(1.2,Math.log10((f.pop||0)+1)*.6);if(f.y>=nå-1)s+=.4;if(f.min>180)s-=2;if(f.la&&!/^(en|no|nb|nn|sv|da)$/.test(f.la))s-=1.3;if((vil.has(norm(f.t))||f.ot&&vil.has(norm(f.ot))))s+=.8;if(o.deck){if(f.k==="serie")s-=1.2;if(prof.subs.length&&f.p&&!subOK(f))s-=1.5}
   return{f,s:s-Math.log(-Math.log(Math.random()*.999998+1e-6))*.85}}).sort((a,b)=>b.s-a.s);
@@ -2776,7 +2806,7 @@ function renderMe(){
 }
 $("badges").addEventListener("click",e=>{const b=e.target.closest("[data-b]");if(!b)return;const x=BADGES.find(z=>z[0]===b.dataset.b);SFX.pop();toast((G().badges.includes(x[0])?"Låst opp: ":"Låst: ")+x[3])});
 $("seg").addEventListener("click",e=>{const b=e.target.closest("[data-l]");if(!b)return;curList=b.dataset.l;SFX.tick();renderMe()});
-$("items").addEventListener("click",e=>{const b=e.target.closest("[data-rm]");if(!b)return;prof[curList].splice(+b.dataset.rm,1);persist();SFX.pop();renderMe()});
+$("items").addEventListener("click",e=>{const b=e.target.closest("[data-rm]");if(!b)return;{const t=prof[curList].splice(+b.dataset.rm,1)[0];if(t){(prof.slettet=prof.slettet||{})[norm(t)]=Date.now();delete prof.ratings[norm(t)]}}persist();SFX.pop();renderMe()});
 $("subs").addEventListener("click",e=>{const b=e.target.closest("[data-sub]");if(!b)return;const k=b.dataset.sub;prof.subs=prof.subs.includes(k)?prof.subs.filter(x=>x!==k):[...prof.subs,k];persist();SFX.pop();buzz(8);renderMe()});
 $("genres").addEventListener("click",e=>{const b=e.target.closest("[data-g]");if(!b)return;const x=b.dataset.g;
  if(prof.liker.includes(x)){prof.liker=prof.liker.filter(y=>y!==x);prof.aldri.push(x)}else if(prof.aldri.includes(x))prof.aldri=prof.aldri.filter(y=>y!==x);else prof.liker.push(x);
@@ -2784,7 +2814,7 @@ $("genres").addEventListener("click",e=>{const b=e.target.closest("[data-g]");if
 $("smak").addEventListener("change",()=>{prof.smak=$("smak").value.trim();persist();toast("Smaken er lagret")});
 $("settings").addEventListener("change",e=>{const m=/^nm([01])$/.exec(e.target.id);if(!m)return;const v=e.target.value.trim().slice(0,20);prof.names[+m[1]]=v||["Du","Partner"][+m[1]];persist();toast("Navnet er lagret")});
 $("settings").addEventListener("click",e=>{const gb=e.target.closest("[data-gfx]");if(gb){if(gfxGet()!==gb.dataset.gfx||!M3){gfxSet(gb.dataset.gfx);renderMe()}SFX.pop();return}if(e.target.closest("[data-delt]")){SFX.pop();return toggleDelt()}const b=e.target.closest("[data-set]");if(!b)return;const k=b.dataset.set;G()[k]=!G()[k];persist();renderTop();renderMe();SFX.pop();buzz(20)});
-$("reset").addEventListener("click",()=>{const b=$("reset");if(b.dataset.sure){prof=clone(START);fix();checkBadges(true);persist();renderAll();delete b.dataset.sure;b.textContent="Nullstill profil";toast("Profilen er nullstilt")}else{b.dataset.sure=1;b.textContent="Trykk igjen for å bekrefte";setTimeout(()=>{delete b.dataset.sure;b.textContent="Nullstill profil"},4000)}});
+$("reset").addEventListener("click",()=>{const b=$("reset");if(b.dataset.sure){prof=clone(START);prof.nullstilt=Date.now();fix();checkBadges(true);persist();renderAll();delete b.dataset.sure;b.textContent="Nullstill profil";toast("Profilen er nullstilt")}else{b.dataset.sure=1;b.textContent="Trykk igjen for å bekrefte";setTimeout(()=>{delete b.dataset.sure;b.textContent="Nullstill profil"},4000)}});
 
 
 /* ---- Nytt: nye titler fra nattjobben (eller sjekket katalog i Claude) ---- */
@@ -3065,7 +3095,7 @@ async function loadSiteCatalog(){
   const r=await fetch("data/catalog.json",{cache:"no-cache"});if(!r.ok)return 0;const j=await r.json();
   const ts=Date.parse(j.updated)||0,nk=x=>norm(x.t)+"|"+(x.y||""),stor=(j.titles||[]).length>1000,have=new Map(CAT.map((c,i)=>[nk(c),i])),truffet=new Set();let n=0;
   for(const x of (j.titles||[])){if(!x||typeof x.t!=="string"||!norm(x.t))continue;x.ts=ts;if(!x.p&&x.ps)x.p=x.ps[0];if(!x.pr&&x.ps&&x.ps.length)x.pr="Inkludert i "+x.ps.map(k=>PLAT[k]).filter(Boolean).join(", ");
-   const i=have.get(nk(x));if(i!=null){const f=katF(x),o=CAT[i];for(const k in f)if(f[k]!==""&&f[k]!==0||k==="p"||k==="nye")o[k]=f[k];truffet.add(o);n++;continue}n+=addCat(x,true);have.set(nk(x),CAT.length-1);truffet.add(CAT[CAT.length-1])}
+   const i=have.get(nk(x));if(i!=null&&truffet.has(CAT[i]))continue;if(i!=null){const f=katF(x),o=CAT[i];for(const k in f)if(f[k]!==""&&f[k]!==0||k==="p"||k==="nye")o[k]=f[k];truffet.add(o);n++;continue}n+=addCat(x,true);have.set(nk(x),CAT.length-1);truffet.add(CAT[CAT.length-1])}
   /* håndlagte titler som ikke lenger bekreftes av nattjobben, vises ikke som strømmet */
   if(stor)for(let i=CAT.length-1;i>=0;i--)if(!truffet.has(CAT[i])&&CAT[i].p!=="leie")CAT.splice(i,1);
   katM=null;
@@ -3108,7 +3138,7 @@ async function profLes(t){const m=/KVELDO1\.([rd])\.([0-9a-f]{8})\.([\w-]+)/.exe
 /* slår sammen to profiler: nyeste vurdering av hver tittel vinner, ingenting forsvinner */
 function profSlaa(a,b){const o=clone(a),der=p=>{const M=new Map();for(const l of FLL)for(const t of p[l]||[]){const k=norm(t);M.set(k,{t,l,d:Math.max((p.meta[k]||{}).d||0,(p.ratings[k]||{}).d||0),r:p.ratings[k]})}return M};const A=der(a),B=der(b);
  for(const [k,x] of B){const y=A.get(k);if(!y||x.d>y.d||(x.d===y.d&&x.r&&!y.r))A.set(k,x);}
- for(const l of FLL)o[l]=[];o.ratings={};o.meta={...b.meta,...a.meta};for(const [k,x] of A){o[x.l].push(x.t);const r=x.r||[(a.ratings[k]),(b.ratings[k])].filter(Boolean).sort((p,q)=>q.d-p.d)[0];if(r&&x.l!=="vil"&&x.l!=="skip")o.ratings[k]=r;const m=[a.meta[k],b.meta[k]].filter(Boolean).sort((p,q)=>q.d-p.d)[0];if(m)o.meta[k]=m}
+ for(const l of FLL)o[l]=[];o.ratings={};o.meta={...b.meta,...a.meta};for(const [k,x] of A){o[x.l].push(x.t);const r=x.r||[(a.ratings[k]),(b.ratings[k])].filter(z=>z&&z.d>=x.d).sort((p,q)=>q.d-p.d)[0];if(r&&x.l!=="vil"&&x.l!=="skip")o.ratings[k]=r;const m=[a.meta[k],b.meta[k]].filter(Boolean).sort((p,q)=>q.d-p.d)[0];if(m)o.meta[k]=m}
  const uni=(x,y)=>[...new Set([...(x||[]),...(y||[])])];o.subs=uni(a.subs,b.subs);o.aldri=uni(a.aldri,b.aldri.filter(x=>!a.liker.includes(x)));o.liker=uni(a.liker,b.liker.filter(x=>!o.aldri.includes(x)));o.smak=a.smak||b.smak;o.avatar=a.avatar||b.avatar;o.learned=a.learned||b.learned;if(!a.learned){o.learnedTags=b.learnedTags;o.learnedAt=b.learnedAt;o.learnedDate=b.learnedDate}
  o.events=[...new Map([...a.events,...b.events].map(x=>[norm(x.t)+x.d+x.a,x])).values()].sort((x,y)=>x.d-y.d).slice(-300);o.hits=a.hits.length>=b.hits.length?a.hits:b.hits;const g=o.game={...a.game};for(const k of FLN)g[k]=Math.max(a.game[k]||0,b.game[k]||0);for(const k of["night","xmas"])g[k]=!!(a.game[k]||b.game[k]);g.last=[a.game.last||"",b.game.last||""].sort().pop();g.badges=uni(a.game.badges,b.game.badges);return o}
 const profTall=p=>({r:Object.keys(p.ratings||{}).length,s:["likte","ok","ikke","sett"].reduce((n,l)=>n+(p[l]||[]).length,0),v:(p.vil||[]).length,n:(p.skip||[]).length});
@@ -3121,11 +3151,11 @@ $("flut").addEventListener("click",async()=>{SFX.pop();let k="";try{k=await prof
   else if(e.target.closest("[data-del]"))navigator.share({title:"Profil fra Kveldo",text:k}).catch(()=>{});else if(e.target.id==="flkode")e.target.select()})});
 function hentArk(){SFX.pop();openSheet(`<h2>Hent en profil</h2><p>Lim inn koden du kopierte fra den andre utgaven av Kveldo.</p><textarea class="flkode" id="flkode" placeholder="KVELDO1…" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Lim inn profilkoden"></textarea><p class="flobs feil" id="flfeil" role="alert"></p><div id="flsvar"></div><button class="done lys" data-close>Avbryt</button>`,
  e=>{const b=e.target.closest("[data-inn]");if(!b||!flNy)return;const tom=profTom();const for_=JSON.stringify(prof),delt=prof.delt;try{localStorage.setItem(KEY+"-for",for_)}catch(_){}
-  const ny=b.dataset.inn==="slaa"&&!tom?profSlaa(prof,flNy):{...clone(START),...flNy};if(delt)ny.delt=true;prof=ny;fix();checkBadges(true);persist();flNy=null;sheetClose=null;closeSheet();renderAll();safe(newsBadge);flAngre();const t=profTall(prof);SFX.up();buzz([20,40,20]);confetti(null,70);toast(`Profilen er hentet: ${t.r} terningkast og ${t.s+t.v+t.n} titler`,true)});
+  const ny=b.dataset.inn==="slaa"&&!tom?profSlaa(prof,flNy):{...clone(START),...flNy};if(delt)ny.delt=true;if(b.dataset.inn!=="slaa"||tom)ny.nullstilt=Date.now();ny.merke=prof.merke;prof=ny;fix();checkBadges(true);persist();flNy=null;sheetClose=null;closeSheet();renderAll();safe(newsBadge);flAngre();const t=profTall(prof);SFX.up();buzz([20,40,20]);confetti(null,70);toast(`Profilen er hentet: ${t.r} terningkast og ${t.s+t.v+t.n} titler`,true)});
  flNy=null;const inn=$("flkode");let nr=0;const sjekk=async()=>{const n=++nr,v=inn.value.trim();flNy=null;$("flsvar").innerHTML="";$("flfeil").textContent="";if(!v)return;try{const p=await profLes(v);if(n!==nr||!$("flsvar"))return;flNy=p;const tom=profTom();$("flsvar").innerHTML=`<p><b>Dette ligger i koden:</b></p>${talltekst(p)}`+(tom?`<button class="done" data-inn="bytt">Hent profilen</button>`:`<button class="done" data-inn="slaa">Slå sammen med min</button><p class="flobs">Er en tittel vurdert begge steder, gjelder den nyeste.</p><button class="done lys" data-inn="bytt">Bytt ut min helt</button>`)}catch(e){if(n===nr)$("flfeil").textContent=/JSON|decode|atob|stream|compress/i.test(e.message||"")?"Koden lot seg ikke lese. Kopier hele på nytt.":e.message}};inn.addEventListener("input",sjekk);inn.focus({preventScroll:true})}
 $("flinn").addEventListener("click",hentArk);$("flhent").addEventListener("click",hentArk);
 let flNy=null;
-$("flangre").addEventListener("click",()=>{try{const s=localStorage.getItem(KEY+"-for");if(!s)return;prof={...clone(START),...JSON.parse(s)};fix();localStorage.removeItem(KEY+"-for");persist();renderAll();flAngre();SFX.pop();toast("Profilen er som før du hentet")}catch(e){toast("Klarte ikke å angre")}});
+$("flangre").addEventListener("click",()=>{try{const s=localStorage.getItem(KEY+"-for");if(!s)return;prof={...clone(START),...JSON.parse(s)};prof.nullstilt=Date.now();fix();localStorage.removeItem(KEY+"-for");persist();renderAll();flAngre();SFX.pop();toast("Profilen er som før du hentet")}catch(e){toast("Klarte ikke å angre")}});
 flAngre();
 /* ---- felles profil ---- */
 async function toggleDelt(){
@@ -3153,12 +3183,15 @@ use("sample").then(s=>{sample=s;if(!s)$("ai-off").hidden=false;else schedulePre(
   const ref=db.collection("data/users/"+id).doc("profil");parRef=db.doc("par/profil");
   const snap=await Promise.race([ref.get(),wait(6000).then(()=>null)]);if(!snap)return;
   dbRef=ref;dbReady=true;
-  if(snap.exists){prof={...clone(START),...snap.data()};
+  if(snap.exists){const lok=hadLocal?clone(prof):null;prof={...clone(START),...snap.data()};
    if(prof.delt){const ps=await Promise.race([parRef.get(),wait(6000).then(()=>null)]).catch(()=>null);if(ps&&ps.exists)prof={...clone(START),...ps.data(),delt:true}}
-   fix();checkBadges(true);try{localStorage.setItem(KEY,JSON.stringify(prof))}catch(e){}renderAll()}
+   fix();prof.ans=ans;sistMerke=prof.merke;innstSist=innst();
+   /* ligger det noe på denne enheten som aldri nådde kontoen, tas det med */
+   let mer=false;if(lok){const for_=profTall(prof),n=synk(prof,hel(lok)),delt=prof.delt;const et=profTall(n);mer=et.r>for_.r||et.s+et.v+et.n>for_.s+for_.v+for_.n||n.events.length>prof.events.length;prof=n;prof.delt=delt;fix();innstSist=innst()}
+   checkBadges(true);lokalt();renderAll();if(mer)persist()}
   else if(hadLocal&&!(snap.metadata&&snap.metadata.fromCache))persist();
   $("saveinfo").textContent=prof.delt?"Felles profil: lagres på kontoen din og i den delte profilen.":"Profilen lagres på kontoen din, så den følger deg på alle enheter.";
-  document.addEventListener("visibilitychange",async()=>{if(document.hidden||!prof.delt||!parRef)return;try{const ps=await parRef.get();if(ps&&ps.exists&&!(ps.metadata&&ps.metadata.fromCache)){prof={...clone(START),...ps.data(),delt:true};fix();renderAll()}}catch(e){}});
+  document.addEventListener("visibilitychange",async()=>{if(document.hidden||spinning)return;try{const sn=await(prof.delt&&parRef?parRef:dbRef).get();if(sn&&sn.exists&&!(sn.metadata&&sn.metadata.fromCache)&&taInn(sn.data()))lokalt()}catch(e){}});
  }catch(e){}
  finally{daily();askTonight()}
 })();
