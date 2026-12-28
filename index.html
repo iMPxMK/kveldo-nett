@@ -2014,7 +2014,7 @@ Regler for riktighet (viktigst av alt, de bruker dette til å betale og velge):
 - Foretrekk titler du kjenner godt fremfor titler du er usikker på. Serier kun sesong 1. Følg «Aldri»-listen. Første element er det aller beste valget.`;
 }
 function ago(ts){if(!ts)return "";const m=Math.max(0,Math.round((Date.now()-ts)/6e4));if(m<2)return "akkurat nå";if(m<60)return "for "+m+" min siden";const h=Math.round(m/60);if(h<24)return "for "+h+(h===1?" time":" timer")+" siden";const d=Math.round(h/24);return "for "+d+(d===1?" dag":" dager")+" siden"}
-const liveChip=f=>SITE?(f.ts?`<span class="live${Date.now()-f.ts<36*36e5?"":" old"}"><i></i>Strømming sjekket ${ago(f.ts)}</span>`:""):ver(f)&&f.ts?`<span class="live${Date.now()-f.ts<FRESH?"":" old"}"><i></i>Oppdatert ${ago(f.ts)}</span>`:"";
+const liveChip=f=>SITE?(f.ts?`<span class="live${Date.now()-f.ts<36*36e5?"":" old"}"><i></i>Sjekket ${ago(f.ts)}</span>`:""):ver(f)&&f.ts?`<span class="live${Date.now()-f.ts<FRESH?"":" old"}"><i></i>Oppdatert ${ago(f.ts)}</span>`:"";
 const upgradeF=f=>{if(!f||f.src!=="claude")return f;const c=CAT.find(x=>norm(x.t)===norm(f.t));return c?{...c,why:f.why||c.why||"",d:c.d||f.d,h:c.h||f.h,torn:f.torn}:f};
 const cleanF0=f=>({...f,src:"claude",t:String(f.t),y:+f.y||"",min:+f.min||0,p:(PLAT[f.p]||f.p==="leie")?f.p:"",s:/^\d{4}-\d{2}$/.test(f.s||"")?f.s:"",mood:[]});
 const cleanF=f=>upgradeF(cleanF0(f));
@@ -2791,7 +2791,8 @@ $("reset").addEventListener("click",()=>{const b=$("reset");if(b.dataset.sure){p
 const NDAY=864e5;
 function isNewT(f){const now=Date.now();if(f.fs&&now-f.fs<14*NDAY)return true;if(f.nye)return true;if(f.s&&/^\d{4}-\d{2}$/.test(f.s)){const [y,m]=f.s.split("-").map(Number);return now-new Date(y,m-1,1).getTime()<45*NDAY}return false}
 const imdbN=f=>parseFloat(String(f.imdb||"").replace(",","."))||0;
-function newsAll(){return CAT.filter(f=>isNewT(f)&&aldriOK(f)).sort((a,b)=>(b.fs||0)-(a.fs||0)||(b.pop||0)-(a.pop||0)||imdbN(b)-imdbN(a))}
+const fjern=f=>f.la&&!/^(en|no|nb|nn|sv|da)$/.test(f.la)?1:0;   // engelsk og skandinavisk først
+function newsAll(){return CAT.filter(f=>isNewT(f)&&aldriOK(f)).sort((a,b)=>fjern(a)-fjern(b)||(b.fs||0)-(a.fs||0)||(b.pop||0)-(a.pop||0)||imdbN(b)-imdbN(a))}
 let nSvc="alle";
 function newsBadge(){const seen=new Set(prof.newsSeen||[]),n=newsAll().filter(f=>!seen.has(norm(f.t))).length,b=$("nbadge");if(!b)return;b.hidden=!n;b.textContent=n>99?"99+":n}
 function nAct(f){return (act,b)=>{if(act==="vil")mark(f,"vil",b);else if(act==="no")mark(f,"skip",b);else if(act==="seen")return nTerning(f,b);renderNews(false)}}
