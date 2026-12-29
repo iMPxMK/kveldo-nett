@@ -15,7 +15,7 @@ concurrency:
 jobs:
   bygg:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     env:
       HAR_NOKKEL: ${{ secrets.TMDB_TOKEN != '' }}
     steps:
@@ -23,6 +23,8 @@ jobs:
         if: env.HAR_NOKKEL != 'true'
         run: echo "::notice::TMDB_TOKEN er ikke lagt inn ennå, så katalogen hentes ikke."
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -32,12 +34,27 @@ jobs:
           OMDB_KEY: ${{ secrets.OMDB_KEY }}
         if: env.HAR_NOKKEL == 'true'
         run: node scripts/build-catalog.mjs
+      - name: Regn ut «Ligner på»
+        if: env.HAR_NOKKEL == 'true'
+        continue-on-error: true      # katalogen lagres selv om dette skulle feile
+        env:
+          TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
+        run: node scripts/build-similar.mjs
       - name: Lagre katalogen
         if: env.HAR_NOKKEL == 'true'
         run: |
           git config user.name "kveldo-bot"
           git config user.email "kveldo-bot@users.noreply.github.com"
           git add data/
-          git diff --cached --quiet || git commit -m "Katalog $(date -u +%F)"
-          git pull --rebase
-          git push
+          git diff --cached --quiet && exit 0
+          MSG="Katalog $(date -u +%F)"; OLD=$(git rev-parse HEAD)
+          # gårsdagens katalog erstattes, så repoet ikke vokser for hver natt
+          if [ "$(git log -1 --format=%an)" = "kveldo-bot" ]; then
+            git commit --amend --reset-author -q -m "$MSG" && git push --force-with-lease=main:$OLD && exit 0
+          else
+            git commit -q -m "$MSG" && git push && exit 0
+          fi
+          # noen har endret koden imens: legg bare dataene oppå
+          rm -rf /tmp/data && cp -r data /tmp/data
+          git fetch origin main && git reset -q --hard origin/main
+          rm -rf data && cp -r /tmp/data data && git add data/ && git commit -q -m "$MSG" && git push

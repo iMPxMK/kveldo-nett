@@ -11,11 +11,11 @@ const OMDB = process.env.OMDB_KEY;
 if (!TMDB) { console.error("Mangler TMDB_TOKEN"); process.exit(1); }
 
 const REGION = "NO";
-const PAGES_POPULAR = { movie: 25, tv: 15 };   // 20 titler per side
-const PAGES_NEW = { movie: 5, tv: 4 };
-const MIN_VOTES = { movie: 25, tv: 15 };       // filtrer bort ukjente småtitler
+const PAGES_POPULAR = { movie: 200, tv: 100 };   // 20 titler per side: inntil 4000 filmer og 2000 serier per tjeneste
+const PAGES_NEW = { movie: 8, tv: 6 };
+const MIN_VOTES = { movie: 20, tv: 10 };       // filtrer bort ukjente småtitler
 const OMDB_BUDGET = OMDB ? 950 : 0;            // gratisnøkkel: 1 000 per døgn
-const RATING_MAX_AGE = 14 * 864e5;             // sjekk tallene på nytt etter 14 dager
+const RATING_MAX_AGE = y => (y >= new Date().getFullYear() - 1 ? 10 : 45) * 864e5;   // nye filmer oftere, eldre sjeldnere
 const NOW = Date.now();
 const TODAY = new Date().toISOString().slice(0, 10);
 
@@ -97,11 +97,13 @@ async function main() {
           const list = res?.results || [];
           for (const x of list) {
             const k = `${type}:${x.id}`;
-            const s = seen.get(k) || { type, id: x.id, services: new Set(), pop: 0, tm: 0 };
+            const s = seen.get(k) || { type, id: x.id, services: new Set(), pop: 0, tm: 0, vc: 0 };
             s.services.add(key); s.pop = Math.max(s.pop, x.popularity || 0);
+            s.vc = x.vote_count || 0;
             if (x.vote_count >= 50) s.tm = x.vote_average || 0;   // TMDB-brukernes snitt, vises til IMDb-tallet er hentet
             seen.set(k, s);
           }
+          if (page === 1) console.log(` ${key} ${type} ${run.sort_by}: ${res?.total_results ?? "?"} titler hos tjenesten`);
           if (!res || page >= (res.total_pages || 0)) break;
         }
       }
@@ -111,9 +113,9 @@ async function main() {
 
   // 3) Grunndata for titler vi ikke har fra før (handling på norsk, lengde, imdb-id)
   let fresh = 0;
-  for (const s of seen.values()) {
-    const k = `${s.type}:${s.id}`;
-    if (details[k]?.v === 2) continue;
+  const kø = [...seen.values()].filter(s => details[`${s.type}:${s.id}`]?.v !== 2); let nr = 0;
+  await Promise.all(Array.from({ length: 5 }, async () => { while (nr < kø.length) {
+    const s = kø[nr++], k = `${s.type}:${s.id}`;
     const d = await tmdb(`/${s.type}/${s.id}`, { language: "nb-NO", append_to_response: "external_ids,translations" });
     if (!d) continue;
     // norsk tittel og handling hvis de finnes, ellers engelsk
@@ -140,14 +142,14 @@ async function main() {
       fs: details[k] ? details[k].fs || 0 : firstRun ? (date && Date.parse(date) > NOW - 42 * 864e5 ? Date.parse(date) : 0) : NOW,
     };
     fresh++;
-  }
+  } }));
   console.log("Nye titler hentet:", fresh);
 
   // 4) Tall fra OMDb: først titler uten tall, så de mest populære med gamle tall
   if (OMDB_BUDGET) {
     const byPop = [...seen.values()].sort((a, b) => b.pop - a.pop).map(s => details[`${s.type}:${s.id}`]).filter(d => d && d.imdbId);
     const missing = byPop.filter(d => !ratings[d.imdbId]).sort((a, b) => (a.k === "film" ? 0 : 1) - (b.k === "film" ? 0 : 1)); // film først, mest populære øverst
-    const stale = byPop.filter(d => ratings[d.imdbId] && NOW - ratings[d.imdbId].ts > RATING_MAX_AGE);
+    const stale = byPop.filter(d => ratings[d.imdbId] && NOW - ratings[d.imdbId].ts > RATING_MAX_AGE(d.y));
     let used = 0;
     for (const d of [...missing, ...stale]) {
       if (used >= OMDB_BUDGET) break;
@@ -172,7 +174,7 @@ async function main() {
 
   // 5) Lag katalogen appen leser
   const sixWeeks = NOW - 42 * 864e5;
-  const out = [];
+  const out = [], handling = {};   // handlingen ligger i egen fil, så katalogen åpner raskt på mobil
   for (const s of seen.values()) {
     const d = details[`${s.type}:${s.id}`];
     if (!d || !d.t || d.v !== 2) continue;
@@ -186,9 +188,10 @@ async function main() {
       t: d.t, ot: d.ot && d.ot !== d.t && /[a-z]/i.test(d.ot) ? d.ot : "", y: d.y, k: d.k, g: all.slice(0, 3).join(", "), gs: all.length > 3 ? all.join(", ") : "",
       min: d.min, imdb: r.imdb, rt: r.rt, mc: r.mc, rd: r.imdb || r.rt || r.mc ? Math.floor(r.ts / 864e5) : 0, tm: dec(s.tm),
       p: svc[0], ps: svc, nye: !!d.date && Date.parse(d.date) > sixWeeks,
-      d: first, h: d.h, hl: d.h ? d.hl : "", la: d.lang, fs: d.fs, mood: moods, pop: Math.round(s.pop), id: `${s.type}:${s.id}`, ii: d.imdbId,
+      d: first, hl: d.h ? d.hl : "", la: d.lang, fs: d.fs, mood: moods, pop: Math.round(s.pop), vc: Math.round(Math.log10(s.vc + 1) * 10), id: `${s.type}:${s.id}`, ii: d.imdbId,
     };
     for (const k in x) if (x[k] === "" || x[k] === 0 || x[k] === undefined || x[k] === false) delete x[k];   // mindre fil
+    if (d.h && d.h !== first) handling[x.id] = d.h;
     out.push(x);
   }
   out.sort((a, b) => b.pop - a.pop);
@@ -199,6 +202,7 @@ async function main() {
 
   await writeFile("data/details.json", JSON.stringify(details));
   await writeFile("data/ratings.json", JSON.stringify(ratings));
+  await writeFile("data/handling.json", JSON.stringify(handling));
   const newTonight = out.filter(x => x.fs && x.fs >= NOW - 864e5).length;
   await writeFile("data/catalog.json", JSON.stringify({ newTonight,
     updated: new Date().toISOString(), region: REGION, count: out.length,
