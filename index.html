@@ -821,6 +821,20 @@ main #v-swipe .deckcol{grid-column:2}
 .wshare{margin:22px auto 0;position:relative;z-index:2}
 .wbtn{display:block;margin:4px 0 12px;width:100%;min-height:52px;border-radius:16px;background:#22090f;color:#fff4df;border:2.5px solid var(--ink);box-shadow:0 4px 0 #a3121c;font:800 18px/1 "Shantell Sans",sans-serif}
 
+/* «Ligner på …» */
+.lignrad{display:flex;gap:8px;margin:14px 16px 0}.lignbtn{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 14px 8px 10px;border:2.5px solid #22090f;border-radius:18px;text-align:left;color:#22090f;background:#fbe6c2 radial-gradient(circle at 0 50%,#2a0510 0 7px,transparent 7.5px);padding-left:20px;box-shadow:0 4px 0 #22090f,inset 0 2px 0 rgba(255,255,255,.6);transition:transform .12s,box-shadow .12s}
+.lignbtn:active{transform:translateY(3px);box-shadow:0 1px 0 #22090f}.lignbtn svg{flex:none;width:42px;height:42px;transition:transform .35s cubic-bezier(.3,1.6,.5,1)}.lignbtn>span{min-width:0}.lignbtn b{display:block;font:800 18px/1.15 "Shantell Sans",sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lignbtn small{display:block;font-size:13.5px;line-height:1.25;font-weight:600;color:#6d3a40;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lignrad.paa .lignbtn{background-color:var(--gold)}.lignrad.paa .lignbtn svg{transform:rotate(-7deg) scale(1.08)}.lignrad.paa .lignbtn small{color:#4a2408}
+.lignx{flex:none;width:52px;border:2.5px solid #22090f;border-radius:18px;background:#fbe6c2;color:#22090f;font-weight:800;font-size:18px;box-shadow:0 4px 0 #22090f}.lignx[hidden]{display:none}
+@media(hover:hover){.lignbtn:hover svg{transform:rotate(-7deg) scale(1.08)}}
+.moods.dempet .mood{opacity:.55}
+.lsok{position:relative;margin:12px 0 8px}.lsok input{display:block;width:100%;min-height:54px;padding:12px 16px 12px 46px;border:2.5px solid #22090f;border-radius:16px;background:#fffaf0;color:#22090f;font:700 18px/1.3 Figtree,sans-serif}.lsok svg{position:absolute;left:15px;top:16px;width:22px;height:22px;color:#6d3a40;pointer-events:none}
+.lvalgt{display:flex;flex-wrap:wrap;gap:8px}.lvalgt:empty{display:none}.lvalgt button{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 12px;border-radius:12px;border:2.5px solid #22090f;background:var(--gold);color:#22090f;font-weight:800;font-size:15px}
+.lliste{list-style:none;margin:6px 0 0;padding:0}.lliste button{display:flex;width:100%;min-height:50px;align-items:center;gap:10px;padding:8px 6px;text-align:left;border-bottom:1.5px solid #dcc3a0;color:#22090f}.lliste b{font-size:16.5px;line-height:1.2}.lliste small{display:block;font-size:13.5px;color:#6d3a40;font-weight:600;line-height:1.3}.lliste .lk{margin-left:auto;flex:none;font-size:13px;font-weight:800;color:#6d3a40}.lliste button.akt,.lliste button:active{background:#f1dfc4}
+.ltom{padding:10px 2px;color:#6d3a40;line-height:1.4}.lh{margin:14px 0 6px;font-weight:800;color:#22090f}.ltreff{min-height:1.5em;margin:12px 0 4px;font-weight:700;color:#5a1a26}
+#sheet .lfra{display:flex;flex-wrap:wrap;gap:8px}.done:disabled{opacity:.45}
+.hvorfor{margin:10px 0 0;padding:9px 12px;border-radius:12px;background:#f1dfc4;color:#3d0d18;font-size:15px;line-height:1.35;border-left:5px solid var(--red)}.hvorfor b{font-weight:800}
+.lignmer{width:100%;margin:0 0 12px;text-align:center}
 /* flytt profilen */
 .ihent{display:block;width:100%;min-height:44px;margin-top:10px;font-weight:700;font-size:15px;color:#7a1420;text-decoration:underline;text-underline-offset:3px}.ihent[hidden],.flkort[hidden]{display:none}
 .flkort{display:flex;align-items:center;gap:12px;margin:14px 16px;padding:14px 16px;border:2.5px solid var(--ink);border-radius:18px;background:#fff4df;color:var(--ink)}.flkort p{flex:1;margin:0;font-size:15px;line-height:1.35}.flkort .btn{flex:none}
@@ -1104,6 +1118,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   <div class="swaps" id="swaps" hidden></div>
   <p class="hint" id="hint" aria-live="polite"></p>
   <p class="note" id="ai-off" hidden>Claude er ikke koblet til her, så forslagene kommer fra den innebygde katalogen.</p>
+  <div class="lignrad" id="lignrad"><button type="button" class="lignbtn" id="lignbtn"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7 11.5Q15 9.6 22 10.6L25.6 24.8Q18 27.6 9.8 27Z" fill="#fff4df" stroke="#22090f" stroke-width="2.2" stroke-linejoin="round"/><path d="M15.5 14.8Q24 12.2 32.6 14.4L30.4 31Q22 33.4 13.6 31.2Z" fill="#ef3b3f" stroke="#22090f" stroke-width="2.2" stroke-linejoin="round"/><path d="M20.2 19.6l7 3.5-7.6 3.7z" fill="#fff4df" stroke="#22090f" stroke-width="1.6" stroke-linejoin="round"/></svg><span><b>Ligner på …</b><small>Skriv en film eller serie dere liker</small></span></button><button type="button" class="lignx" id="lignx" aria-label="Fjern «Ligner på»" hidden>✕</button></div>
   <div class="moods" id="moods"></div>
   <button class="tune" id="tune"></button>
  </div>
@@ -1462,8 +1477,11 @@ const whereShow=f=>{const w=whereTxt(f);if(platOK(f))return w;if(f.p||f.where&&!
 function tags(f){return `<div class="tags">${len(f)?`<span>${len(f)}</span>`:""}${f.g?`<span>${esc(f.g)}</span>`:""}<span class="${have(f)?"have":platOK(f)?"":"unv"}">${esc(whereShow(f))}${have(f)?" – dere har den":""}</span></div>`}
 const monthTxt=s=>{const[a,b]=String(s).split("-");const d=new Date(+a,+b-1,1);return isNaN(d)?"":d.toLocaleDateString("no-NO",{month:"long",year:"numeric"})};
 function kildeTxt(f){if(!f.ts)return "Lagt inn for hånd i desember 2026. Sjekk lenken over før dere betaler.";return `Strømming: JustWatch via TMDB, sjekket ${ago(f.ts)}. `+(f.imdb&&f.rd?`Ratinger: OMDb, hentet ${new Date(f.rd*864e5).toLocaleDateString("nb-NO",{day:"numeric",month:"long"})}.`:f.tm?"Rating fra brukerne på TMDB. IMDb-tallet er ikke hentet ennå.":"Ingen rating er hentet ennå.")}
+/* hele handlingen ligger i småfiler på nettsiden og hentes når et kort åpnes */
+const HDEL={};const delFil=(m,id)=>{const n=+id.split(":")[1]%256,k=m+"/"+n;return HDEL[k]||(HDEL[k]=fetch("data/"+k+".json").then(r=>r.ok?r.json():{}).catch(()=>{delete HDEL[k];return{}}))};
+document.addEventListener("toggle",e=>{const d=e.target.querySelector&&e.target.open&&e.target.querySelector(".hslot");if(!d||d.dataset.ok)return;d.dataset.ok=1;delFil("handling",d.dataset.hid).then(j=>{const t=j[d.dataset.hid];if(!t)return;d.textContent=t;d.hidden=false;d.previousElementSibling.hidden=false})},true);
 function facts(f){
- return `<dl class="facts">${f.h?`<dt>Handling${f.hl==="en"?" (på engelsk)":""}</dt><dd${f.hl==="en"?' lang="en"':""}>${esc(f.h)}</dd>`:""}${f.ot?`<dt>Originaltittel</dt><dd>${esc(f.ot)}</dd>`:""}<dt>Sjanger</dt><dd>${esc(f.g||"")}</dd>${len(f)?`<dt>Lengde</dt><dd>${len(f)}</dd>`:""}<dt>Se den på</dt><dd>${esc(f.ps&&f.ps.length>1&&platOK(f)?f.ps.map(k=>PLAT[k]).join(", "):whereShow(f))}${have(f)?" (dere har den)":""}. <a href="https://www.justwatch.com/no/s?q=${enc(f.t)}" target="_blank" rel="noopener">Sjekk alle steder og priser i Norge</a></dd><dt>Pris</dt><dd>${ver(f)&&f.pr?esc(f.pr)+(have(f)?". Dere har abonnementet.":""):platOK(f)&&PRIS[f.p]?"Inkludert i "+PLAT[f.p]+": "+esc(PRIS[f.p])+(have(f)?". Dere har abonnementet.":""):have(f)?"Inkludert i abonnementet deres":f.p==="leie"&&platOK(f)?"Må leies eller kjøpes. Prisen varierer mellom butikkene, se lenken over.":"Ikke sjekket ennå. Se lenken over før dere betaler."}</dd>${f.s&&ver(f)?`<dt>Strømming fra</dt><dd>${esc(monthTxt(f.s))}</dd>`:""}${f.why?`<dt>Hvorfor dere</dt><dd>${esc(f.why)}</dd>`:""}<dt>Kilde</dt><dd>${SITE&&ver(f)?kildeTxt(f):ver(f)?`Sjekket mot nettkilder ${f.ts?ago(f.ts):"("+esc(f.chk||CHK)+")"}.`:`<span class="unvtxt">Ikke sjekket ennå.</span> Filmen er lagt i køen og sjekkes automatisk mot nettkilder, vanligvis innen et par timer. Da får alle som bruker Kveldo riktige tall.`}</dd></dl>`;
+ return `<dl class="facts">${!f.h&&f.id&&SITE?`<dt hidden>Handling${f.hl==="en"?" (på engelsk)":""}</dt><dd hidden class="hslot" data-hid="${f.id}"></dd>`:""}${f.h?`<dt>Handling${f.hl==="en"?" (på engelsk)":""}</dt><dd${f.hl==="en"?' lang="en"':""}>${esc(f.h)}</dd>`:""}${f.ot?`<dt>Originaltittel</dt><dd>${esc(f.ot)}</dd>`:""}<dt>Sjanger</dt><dd>${esc(f.g||"")}</dd>${len(f)?`<dt>Lengde</dt><dd>${len(f)}</dd>`:""}<dt>Se den på</dt><dd>${esc(f.ps&&f.ps.length>1&&platOK(f)?f.ps.map(k=>PLAT[k]).join(", "):whereShow(f))}${have(f)?" (dere har den)":""}. <a href="https://www.justwatch.com/no/s?q=${enc(f.t)}" target="_blank" rel="noopener">Sjekk alle steder og priser i Norge</a></dd><dt>Pris</dt><dd>${ver(f)&&f.pr?esc(f.pr)+(have(f)?". Dere har abonnementet.":""):platOK(f)&&PRIS[f.p]?"Inkludert i "+PLAT[f.p]+": "+esc(PRIS[f.p])+(have(f)?". Dere har abonnementet.":""):have(f)?"Inkludert i abonnementet deres":f.p==="leie"&&platOK(f)?"Må leies eller kjøpes. Prisen varierer mellom butikkene, se lenken over.":"Ikke sjekket ennå. Se lenken over før dere betaler."}</dd>${f.s&&ver(f)?`<dt>Strømming fra</dt><dd>${esc(monthTxt(f.s))}</dd>`:""}${f.why?`<dt>Hvorfor dere</dt><dd>${esc(f.why)}</dd>`:""}<dt>Kilde</dt><dd>${SITE&&ver(f)?kildeTxt(f):ver(f)?`Sjekket mot nettkilder ${f.ts?ago(f.ts):"("+esc(f.chk||CHK)+")"}.`:`<span class="unvtxt">Ikke sjekket ennå.</span> Filmen er lagt i køen og sjekkes automatisk mot nettkilder, vanligvis innen et par timer. Da får alle som bruker Kveldo riktige tall.`}</dd></dl>`;
 }
 function links(f){return `<div class="links"><a href="https://www.google.com/search?tbm=isch&q=${enc(f.t+" "+f.y+" film")}" target="_blank" rel="noopener">Vis bilder</a><a href="https://www.youtube.com/results?search_query=${enc(f.t+" "+f.y+" trailer")}" target="_blank" rel="noopener">Trailer</a><a href="${imdbU(f)}" target="_blank" rel="noopener">IMDb</a><button type="button" class="chk" data-chk="${esc(f.t+(f.y?" ("+f.y+")":""))}">Be Claude sjekke</button></div>`}
 const IC={
@@ -1484,7 +1502,7 @@ document.addEventListener("click",e=>{const a=e.target.closest(".seenow");if(!a)
  safe(()=>{SFX.pop();buzz(12)});if(a.dataset.s!=="1"){try{navigator.clipboard.writeText(t).then(()=>toast("«"+t+"» er kopiert. Lim inn i søket."),()=>toast("Søk etter «"+t+"»"))}catch(_){toast("Søk etter «"+t+"»")}}
  safe(()=>{prof.events.push({t,g:"",a:"play",r:0,d:Date.now()});persist()})});
 const actBtns=`<div class="acts"><button data-act="vil" class="a-yes">${IC.heart}Vil se</button><button data-act="seen" class="a-seen">${IC.eye}Har sett</button><button data-act="no" class="a-no">${IC.x}Nei takk</button></div>`;
-function full(f,anim){return `<article class="hero${anim?" pop":""}"><div class="htop">${poster(f,"hp")}<div><h3>${esc(f.t)}</h3>${ratings(f)}${tags(f)}</div></div>${f.d?`<p class="sum">${esc(f.d)}</p>`:""}${watchBtn(f)}${actBtns}<details class="more"><summary><span>Mer om filmen</span><small>Handling, pris, snacks, trailer</small></summary><div class="morein">${facts(f)}${snackBox(f)}${links(f)}</div></details></article>`}
+function full(f,anim){return `<article class="hero${anim?" pop":""}"><div class="htop">${poster(f,"hp")}<div><h3>${esc(f.t)}</h3>${ratings(f)}${tags(f)}</div></div>${hvorforHTML(f)}${f.d?`<p class="sum">${esc(f.d)}</p>`:""}${watchBtn(f)}${actBtns}<details class="more"><summary><span>Mer om ${f.k==="serie"?"serien":"filmen"}</span><small>Handling, pris, snacks, trailer</small></summary><div class="morein"><button type="button" class="btn lignmer" data-lign="${esc(f.t)}" data-lid="${esc(f.id||"")}">Finn noe som ligner</button>${facts(f)}${snackBox(f)}${links(f)}</div></details></article>`}
 /* ---- merking ---- */
 const DIEMSG=["","Au. Terningkast én","To øyne. Notert","Tre. Helt grei","Fire. God film!","Fem! Veldig bra","Seks! Et mesterverk"];
 function mark(f,list,el,o){
@@ -1507,6 +1525,8 @@ function openSheet(html,cb,onClose){$("sheet-in").innerHTML=html;sheetCb=cb;shee
 function closeSheet(){if(!$("sheet").classList.contains("on"))return;$("sheet").classList.remove("on");$("sheet").setAttribute("aria-hidden","true");$("scrim").classList.remove("on");const c=sheetClose;sheetClose=null;sheetCb=null;if(c)c(null)}
 $("sheet").addEventListener("click",e=>{if(e.target.closest("[data-close]"))return closeSheet();if(sheetCb)sheetCb(e)});
 $("scrim").addEventListener("click",closeSheet);
+/* tastaturet på mobil skal ikke dekke skjemaet: løft arket opp over det */
+if(window.visualViewport){const vv=visualViewport,loft=()=>{const S=$("sheet"),t=innerWidth<900&&S.classList.contains("on")&&/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName||"")?Math.max(0,innerHeight-vv.height-vv.offsetTop):0;S.style.bottom=t>80?t+"px":"";S.style.maxHeight=t>80?Math.round(vv.height*.96)+"px":""};vv.addEventListener("resize",loft);vv.addEventListener("scroll",loft);document.addEventListener("focusout",()=>setTimeout(loft,60))}
 addEventListener("keydown",e=>{if(e.key==="Escape")closeSheet()});
 const DIEW=["","Elendig","Svak","Grei","God","Veldig god","Mesterverk"];
 const PIPS={1:[5],2:[1,9],3:[1,5,9],4:[1,3,7,9],5:[1,3,5,7,9],6:[1,3,4,6,7,9]};
@@ -1577,7 +1597,7 @@ function rateUnsure(e,f,done,opt){
  if(k==="notseen"){sheetClose=null;closeSheet();safe(()=>{SFX.pop();buzz(8)});toast("Da står den fortsatt som forslag. Trykk «Vil se» om dere vil se den.");done(null);return true}
  if(k==="yes"){sheetClose=null;rateSheet(f,done,opt);return true}
  if(k==="unsure"){
-  const m=[f.y,f.g,len(f)].filter(Boolean).join(" · "),txt=f.h||f.d||"";
+  const m=[f.y,f.g,len(f)].filter(Boolean).join(" · "),txt=f.h||f.d||"";if(!f.h&&f.id&&SITE)delFil("handling",f.id).then(j=>{const e=document.querySelector("#sheet .unsure-p");if(j[f.id]&&e)e.textContent=j[f.id]});
   sheetClose=null;openSheet(`<h2>Husker dere ${esc(f.t)}?</h2>${m?`<p class="sub">${esc(String(m))}</p>`:""}<p class="unsure-p">${txt?esc(txt):"Vi har ingen beskrivelse av denne ennå. Se traileren eller bildene, så husker dere den kanskje."}</p>
    <div class="row"><a class="btn" href="https://www.youtube.com/results?search_query=${enc(f.t+" "+(f.y||"")+" trailer")}" target="_blank" rel="noopener">Se trailer</a><a class="btn ghost" href="https://www.google.com/search?tbm=isch&q=${enc(f.t+" "+(f.y||"")+" film")}" target="_blank" rel="noopener">Vis bilder</a></div>
    <p class="sub" style="margin-top:16px">Kjenner dere den igjen?</p><div class="rs2"><button data-u="yes">Ja, vi har sett den</button><button data-u="notseen">Nei, ikke sett</button></div><button class="done" data-close>Avbryt</button>`,
@@ -1981,8 +2001,8 @@ function m3Sync(){if(!M3)return;(!tdPaa&&m3Vis&&$("v-home").classList.contains("
 /* ---- humør og justering ---- */
 const qOpt=k=>Q.find(q=>q[0]===k)[2];
 const lab=k=>(qOpt(k).find(o=>o[0]===ans[k])||["",""])[1];
-function renderMoods(){$("moods").innerHTML=qOpt("mood").map(([v,t])=>`<button class="mood" data-m="${v}" style="--c:${MOODC[v]}" aria-pressed="${ans.mood===v}">${t}</button>`).join("")}
-$("moods").addEventListener("click",e=>{const b=e.target.closest("[data-m]");if(!b)return;ans.mood=b.dataset.m;if(M3&&M3.stemning)M3.stemning(MOODC[ans.mood]);persist();schedulePre(900);renderMoods();SFX.pop();buzz(8)});
+function renderMoods(){$("moods").classList.toggle("dempet",!!lik.length);$("moods").innerHTML=qOpt("mood").map(([v,t])=>`<button class="mood" data-m="${v}" style="--c:${MOODC[v]}" aria-pressed="${ans.mood===v}">${t}</button>`).join("")}
+$("moods").addEventListener("click",e=>{const b=e.target.closest("[data-m]");if(!b)return;if(lik.length)settLik([]);ans.mood=b.dataset.m;if(M3&&M3.stemning)M3.stemning(MOODC[ans.mood]);persist();schedulePre(900);renderMoods();SFX.pop();buzz(8)});
 /* film, serie eller begge: velges rett over Trekk-knappen */
 function renderKind(){const ks=["film","serie","alle"],i=Math.max(0,ks.indexOf(ans.k));
  document.querySelectorAll("#kindseg [data-k]").forEach(b=>{const on=b.dataset.k===ans.k;b.setAttribute("aria-checked",on);b.tabIndex=on?0:-1});
@@ -1994,6 +2014,63 @@ $("kindseg").addEventListener("keydown",e=>{if(e.key!=="ArrowRight"&&e.key!=="Ar
 function renderTune(){renderKind();$("tune").innerHTML=`${ans.kilde==="sjekket"?"Bare sjekket info, ":""}${esc(lab("k"))}, ${esc(lab("era")).toLowerCase()}, ${esc(lab("tid")).toLowerCase()}, ${esc(lab("pay")).toLowerCase()}<u>Juster</u>`}
 function tuneHTML(){return `<h2>Juster trekket</h2>${Q.filter(q=>q[0]!=="mood"&&!(SITE&&q[0]==="kilde")).map(([k,l,o])=>`<div class="q"><p>${l}</p><div class="chips">${o.map(([v,t])=>`<button class="chip" data-q="${k}" data-v="${v}" aria-pressed="${ans[k]===v}">${t}</button>`).join("")}</div></div>`).join("")}<button class="done" data-close>Ferdig</button>`}
 $("tune").addEventListener("click",()=>{SFX.pop();openSheet(tuneHTML(),e=>{const b=e.target.closest("[data-q]");if(!b)return;ans[b.dataset.q]=b.dataset.v;persist();SFX.tick();buzz(6);$("sheet-in").innerHTML=tuneHTML()},()=>{renderTune();schedulePre(300)})});
+/* ---- «Ligner på …»: skriv inn noe dere liker, få noe i samme gate ---- */
+let lik=[],likOrd=null,likSok=null;
+const TALLORD={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,ii:2,iii:3,iv:4};
+const fold=t=>String(t||"").toLowerCase().replace(/['’]/g,"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/æ/g,"ae").replace(/ø/g,"o").replace(/&/g," and ").replace(/[^a-z0-9]+/g," ").trim().replace(/[a-z]+/g,w=>TALLORD[w]||w);
+function hvorforHTML(f){if(!f.hv)return "";return `<p class="hvorfor">Ligner på <b>${esc(f.hv.p)}</b>${f.hv.t?`. ${esc(f.hv.t.charAt(0).toUpperCase()+f.hv.t.slice(1))}`:""}</p>`}
+function settLik(L){lik=L.slice(0,3);const on=lik.length>0,b=$("lignbtn");$("lignrad").classList.toggle("paa",on);$("lignx").hidden=!on;b.querySelector("b").textContent=on?"Ligner på "+lik.map(x=>x.t).join(" + "):"Ligner på …";b.querySelector("small").textContent=on?"Trykk for å endre":"Skriv en film eller serie dere liker";renderMoods()}
+/* alt som kan søkes på: katalogen + kjente titler som ikke strømmes i Norge nå */
+async function likIndeks(){
+ if(!likSok&&SITE)likSok=fetch("data/like/sok.json").then(r=>r.ok?r.json():[]).catch(()=>{likSok=null;return[]});
+ const ekstra=likSok?await likSok:[];if(likOrd&&likOrd.n===CAT.length&&likOrd.e===ekstra.length)return likOrd.L;
+ const L=[],har=new Set();for(const f of CAT){if(SITE&&!f.id)continue;L.push({id:f.id||"",t:f.t,ot:f.ot||"",y:f.y,k:f.k,v:f.vc||10,a:fold(f.t),b:fold(f.ot)});if(f.id)har.add(f.id)}
+ for(const[id,n,o,y,v]of ekstra)if(!har.has(id))L.push({id,t:n,ot:o,y,k:id[0]==="t"?"serie":"film",v,a:fold(n),b:fold(o)});
+ likOrd={n:CAT.length,e:ekstra.length,L};return L}
+const tri=t=>{const s=new Set(),x="  "+t+" ";for(let i=0;i<x.length-2;i++)s.add(x.slice(i,i+3));return s};
+function likFinn(L,q,n){
+ const Q=fold(q);if(!Q)return[];const qw=Q.split(" "),en=(a)=>!a?0:a===Q?5:a.startsWith(Q)?3.4:(" "+a).includes(" "+Q)?2.4:qw.every(w=>(" "+a).includes(" "+w))?1.6:Q.length>3&&a.includes(Q)?1:0;
+ let R=[];for(const x of L){const c=Math.max(en(x.a),en(x.b)*.98);if(c)R.push([c+x.v/28,x])}
+ if(!R.length&&Q.length>3){const A=tri(Q);for(const x of L){let b=0;for(const w of[x.a,x.b]){if(!w||Math.abs(w.length-Q.length)>Q.length)continue;const B=tri(w);let h=0;for(const g of A)if(B.has(g))h++;b=Math.max(b,2*h/(A.size+B.size))}if(b>.42)R.push([b*4+x.v/60,x])}}
+ R.sort((a,b)=>b[0]-a[0]);const ut=[],s=new Set();for(const[,x]of R){const k=x.id||x.t;if(s.has(k))continue;s.add(k);ut.push(x);if(ut.length>=n)break}return ut}
+/* rangert liste over det som ligner på alt som er valgt */
+async function likPool(valg){
+ const sc=new Map();for(const x of valg){if(!x.id)continue;const F=(await delFil("like",x.id))[x.id]||[],nr={};
+  for(let i=0;i<F.length;i+=2){const id=F[i],k=id[0];nr[k]=(nr[k]||0)+1;const o=sc.get(id)||{s:0,n:0,t:"",p:[]};o.s+=1/(1+.075*(nr[k]-1));o.n++;if(F[i+1]&&!o.t)o.t=F[i+1];o.p.push(x.t);sc.set(id,o)}}
+ const kn=known(),egne=new Set(valg.map(x=>x.id)),tall=x=>parseFloat(String(x||"").replace(",","."))||0,ut=[];
+ for(const f of CAT){const o=f.id&&sc.get(f.id);if(!o||egne.has(f.id)||kn.has(norm(f.t))||!aldriOK(f))continue;const v=tall(f.imdb)||tall(f.tm)-.2;ut.push({f:{...f,hv:{p:o.p.join(" og "),t:o.t}},s:o.s*2.4*(o.n>1?1.3:1)+(v>0?Math.max(-1.6,Math.min(1,(v-6.5)*.45)):-.5)-(f.min>180?.8:0)-(f.y&&f.y<1975&&valg.every(x=>!x.y||x.y>1990)?.9:0)})}
+ return ut.sort((a,b)=>b.s-a.s)}
+function likSil(P,l){const mx=ans.tid==="kort"?105:ans.tid==="middels"?135:999;return P.filter(({f})=>(l>2||ans.k==="alle"||f.k===ans.k)&&(l>0||!f.min||f.min<=mx)&&(l>1||ans.pay==="leie"||!prof.subs.length||subOK(f)))}
+async function likTrekk(){
+ const P=await likPool(lik),T=prof.today&&prof.today.date===todayStr()?new Set((prof.today.seen||[]).map(norm)):new Set();
+ let l=0,R=likSil(P,0);while(R.length<3&&l<3)R=likSil(P,++l);
+ const nye=R.filter(x=>!T.has(norm(x.f.t)));if(nye.length>2)R=nye;
+ const list=R.slice(0,16).map(x=>({f:x.f,s:x.s-Math.log(-Math.log(Math.random()*.999998+1e-6))*.28})).sort((a,b)=>b.s-a.s).slice(0,7).map(x=>x.f),n=lik.map(x=>x.t).join(" og ");
+ return{list,note:!list.length?"":l===0?`Ligner på ${n}. Trykk igjen for flere.`:l===1?`Ligner på ${n}. Noen er lengre enn dere valgte.`:l===2?`Ligner på ${n}. Noen ligger på tjenester dere ikke har valgt.`:`Ligner på ${n}. Fant for få, så her er både filmer og serier.`}}
+function likArk(){
+ SFX.pop();let valg=lik.slice(),I=[],treff=[],akt=-1,nr=0;
+ openSheet(`<h2>Ligner på …</h2><p>Skriv en film eller serie dere liker, så finner Kveldo noe i samme gate. Dere kan velge opptil tre.</p><div class="lsok"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg><input id="lsok" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="For eksempel Black Bag" aria-label="Søk etter film eller serie" aria-controls="lliste"></div><div class="lvalgt" id="lvalgt"></div><ul class="lliste" id="lliste"></ul><div id="lfra"></div><p class="ltreff" id="ltreff" role="status"></p><button class="done" id="lgo">Trekk noe som ligner</button><button class="done lys" data-close>Lukk</button>`,
+ e=>{const t=e.target.closest("[data-li]");if(t)return leggTil(treff[+t.dataset.li]);const c=e.target.closest("[data-lf]");if(c)return leggTil(fra[+c.dataset.lf]);const x=e.target.closest("[data-lx]");if(x){valg.splice(+x.dataset.lx,1);SFX.tick();return tegn()}
+  if(e.target.closest("#lgo")&&valg.length){settLik(valg);sheetClose=null;closeSheet();likGo()}},()=>{settLik(valg);schedulePre(500)});
+ const inn=$("lsok");let fra=[];
+ const leggTil=x=>{if(!x)return;if(valg.some(v=>(v.id||v.t)===(x.id||x.t)))valg=valg.filter(v=>(v.id||v.t)!==(x.id||x.t));else{if(valg.length>=3)valg.shift();valg.push({id:x.id,t:x.t,y:x.y,k:x.k})}SFX.pop();buzz(10);inn.value="";sok();tegn()};
+ const tegn=async()=>{if(!$("lvalgt"))return;$("lvalgt").innerHTML=valg.map((v,i)=>`<button type="button" data-lx="${i}" aria-label="Fjern ${esc(v.t)}">${esc(v.t)} <span aria-hidden="true">✕</span></button>`).join("");$("lgo").disabled=!valg.length;
+  $("lfra").innerHTML=fra.length&&!inn.value.trim()?`<p class="lh">Fra listene deres</p><div class="lfra">${fra.map((x,i)=>`<button type="button" class="chip" data-lf="${i}" aria-pressed="${valg.some(v=>(v.id||v.t)===(x.id||x.t))}">${esc(x.t)}</button>`).join("")}</div>`:"";
+  const n=++nr;if(!valg.length||!SITE){$("ltreff").textContent="";return}const P=await likPool(valg);if(n!==nr||!$("ltreff"))return;const a=likSil(P,0).length,hva=ans.k==="film"?"filmer":ans.k==="serie"?"serier":"filmer og serier";$("ltreff").textContent=a?`${a} ${a===1?hva.replace("filmer og serier","tittel").replace("filmer","film").replace("serier","serie"):hva} som ligner${prof.subs.length?", på tjenestene deres":""}.`:P.length?`Ingen ${hva} med valgene deres, men ${P.length} andre som ligner.`:"Vi fant ikke noe som ligner nok. Prøv en annen tittel."};
+ const sok=()=>{const q=inn.value.trim();akt=-1;treff=likFinn(I,q,7);const U=$("lliste");if(!q){U.innerHTML="";tegn();return}$("lfra").innerHTML="";
+  if(!SITE&&!treff.some(x=>fold(x.t)===fold(q)))treff.push({t:q.slice(0,80),y:"",k:"",fri:1});
+  U.innerHTML=treff.map((x,i)=>`<li><button type="button" data-li="${i}"><span><b>${x.fri?"Bruk «"+esc(x.t)+"»":esc(x.t)}</b>${x.ot&&fold(x.ot)!==fold(x.t)?`<small>${esc(x.ot)}</small>`:""}</span><span class="lk">${x.fri?"":(x.k==="serie"?"Serie":"Film")+(x.y?" "+x.y:"")}</span></button></li>`).join("")||(I.length?`<li class="ltom">Fant ikke «${esc(q)}». Prøv den engelske tittelen, eller bare et par ord.</li>`:`<li class="ltom">Henter titler …</li>`)};
+ inn.addEventListener("input",sok);
+ inn.addEventListener("keydown",e=>{const B=[...document.querySelectorAll("#lliste [data-li]")];if((e.key==="ArrowDown"||e.key==="ArrowUp")&&B.length){e.preventDefault();akt=(akt+(e.key==="ArrowDown"?1:B.length-1)+(akt<0&&e.key==="ArrowUp"?1:0))%B.length;B.forEach((b,i)=>b.classList.toggle("akt",i===akt))}else if(e.key==="Enter"){e.preventDefault();if(B.length)leggTil(treff[Math.max(0,akt)]);else if(!inn.value.trim()&&valg.length)$("lgo").click()}});
+ tegn();if(!matchMedia("(pointer:coarse)").matches)inn.focus({preventScroll:true});
+ likIndeks().then(L=>{if($("lsok")!==inn)return;I=L;const rt=t=>(prof.ratings[norm(t)]||{}).r||0,al=[...prof.likte].map((t,i)=>[t,rt(t)||4.5,i]).sort((a,b)=>b[1]-a[1]||b[2]-a[2]),sett=new Set();fra=[];
+  for(const[t]of al){const n=fold(t.replace(/\s*\([^)]*\)\s*$/,"")),x=L.filter(z=>z.a===n||z.b===n).sort((a,b)=>b.v-a.v)[0]||(treffE(t)&&L.find(z=>z.id&&z.id===treffE(t).id));if(x&&!sett.has(x.id||x.t)){sett.add(x.id||x.t);fra.push(x)}if(fra.length>=8)break}
+  inn.value.trim()?sok():tegn()});
+}
+const treffE=t=>treff(t)[0];
+function likGo(){if(!$("v-home").classList.contains("on"))document.querySelector('.tabs [data-v="home"]').click();const m=$("kindseg");m.scrollIntoView({behavior:RM?"auto":"smooth",block:"center"});setTimeout(go,RM?0:420)}
+$("lignbtn").addEventListener("click",likArk);$("lignx").addEventListener("click",()=>{settLik([]);safe(()=>{SFX.tick();buzz(8)});schedulePre(500)});
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-lign]");if(!b||spinning)return;e.preventDefault();SFX.pop();buzz(12);let id=b.dataset.lid;if(SITE&&!id){const f=treffE(b.dataset.lign);id=f&&f.id||""}settLik([{id,t:b.dataset.lign}]);sheetClose=null;closeSheet();likGo()});
 /* ---- katalog og Claude ---- */
 function local(){
  const kn=known(),maxMin=ans.tid==="kort"?105:ans.tid==="middels"?135:999;
@@ -2005,7 +2082,7 @@ const harSj=(f,x)=>{const g=(f.gs||f.g||"").toLowerCase(),h=k=>g.includes(k),k=x
 const aldriOK=f=>!prof.aldri.some(x=>harSj(f,x))&&!/nyheter|talkshow|såpe|\bbarn\b/.test(f.gs||f.g||"");
 function velg(L,n,o){o=o||{};const aff=new Map(affinity()),vil=new Set(prof.vil.map(norm)),nå=new Date().getFullYear(),tall=x=>parseFloat(String(x||"").replace(",","."))||0;
  const R=L.filter(aldriOK).map(f=>{let s=0;const lk=prof.liker.filter(x=>harSj(f,x)).length;s+=Math.min(3,lk)*1.1;const gs=genresOf(f.g);if(gs.length)s+=gs.reduce((a,x)=>a+Math.tanh((aff.get(x)||0)/3),0)/gs.length*1.6;
-  const im=tall(f.imdb),tm=tall(f.tm),v=im||(tm?tm-.2:0);s+=v?Math.max(-4,Math.min(2.6,(v-6.6)*1.5)):-1.2;const rt=parseInt(f.rt);if(rt)s+=(rt-65)/40*.6;
+  const im=tall(f.imdb),tm=tall(f.tm),v=im||(tm?tm-.2:0);s+=v?Math.max(-4,Math.min(2.6,(v-6.6)*1.5)):-2.4;if(f.vc&&f.vc<17)s-=.8;const rt=parseInt(f.rt);if(rt)s+=(rt-65)/40*.6;
   s+=Math.min(1.2,Math.log10((f.pop||0)+1)*.6);if(f.y>=nå-1)s+=.4;if(f.min>180)s-=2;if(f.la&&!/^(en|no|nb|nn|sv|da)$/.test(f.la))s-=1.3;if((vil.has(norm(f.t))||f.ot&&vil.has(norm(f.ot))))s+=.8;if(o.deck){if(f.k==="serie")s-=1.2;if(prof.subs.length&&f.p&&!subOK(f))s-=1.5}
   return{f,s:s-Math.log(-Math.log(Math.random()*.999998+1e-6))*.85}}).sort((a,b)=>b.s-a.s);
  const ut=[],br={},topp=R.slice(0,n*6);while(ut.length<n&&topp.length){let b=0,bs=-1e9;topp.forEach((x,i)=>{const g=genresOf(x.f.g)[0]||"",v=x.s-(br[g]||0)*.7;if(v>bs){bs=v;b=i}});const x=topp.splice(b,1)[0].f,g=genresOf(x.g)[0]||"";br[g]=(br[g]||0)+1;ut.push(x)}return ut}
@@ -2019,7 +2096,7 @@ function prompt(n,mode){
  const T=prof.today&&prof.today.date===todayStr()?prof.today.seen||[]:[];
  const how=mode==="deck"
   ?`Lag en variert bunke kort å sveipe gjennom: blandede sjangre de liker, både helt nye titler og eldre perler, mest filmer og noen få serier (kun sesong 1). Ikke ta med disse: ${[...deck.map(f=>f.t),...prof.vil].join(", ")||"ingen"}.`
-  :`Svar i kveld: type=${lab("k")}, tid=${lab("tid")}, humør=${lab("mood")}, hvor nytt=${ERA[ans.era]}${ans.era==="fersk"?` (etter ${freshFrom}; vær ærlig hvis du er usikker på datoen, og foretrekk katalogen der s er strømmedato i Norge)`:""}, betaling=${ans.pay==="abo"?"kun inkludert i abonnementene":"kan leie/kjøpe"}.${T.length?` Ikke gjenta disse som allerede er vist i dag: ${T.join(", ")}.`:""} Vil se-listen kan gjerne brukes.`;
+  :`Svar i kveld: type=${lab("k")}, tid=${lab("tid")}, humør=${lab("mood")}, hvor nytt=${ERA[ans.era]}${ans.era==="fersk"?` (etter ${freshFrom}; vær ærlig hvis du er usikker på datoen, og foretrekk katalogen der s er strømmedato i Norge)`:""}, betaling=${ans.pay==="abo"?"kun inkludert i abonnementene":"kan leie/kjøpe"}.${T.length?` Ikke gjenta disse som allerede er vist i dag: ${T.join(", ")}.`:""} Vil se-listen kan gjerne brukes.${lik.length?` VIKTIGST: forslagene skal ligne mest mulig på ${lik.map(x=>x.t).join(" og ")} i tema, tone og tempo. Se bort fra humør og årstall. Skriv i «why» kort hva som er likt.`:""}`;
  return `${lead}
 Smak: ${prof.smak}
 Liker mest: ${prof.liker.join(", ")||"ikke oppgitt"}. Aldri: ${prof.aldri.join(", ")||"ingenting"}.
@@ -2068,7 +2145,7 @@ function parseObjs(t){const out=[];let i=t.indexOf("[");if(i<0)return out;let d=
   else if(c==="}"){d--;if(d===0&&st>=0){try{out.push(JSON.parse(t.slice(st,i+1)))}catch(e){}st=-1}}
   else if(c==="]"&&d===0)break}
  return out}
-const preKey=()=>JSON.stringify(ans)+"|"+prof.subs.join(",");
+const preKey=()=>JSON.stringify(ans)+"|"+prof.subs.join(",")+"|"+lik.map(x=>x.t).join("+");
 let pre=null,preT=0;
 function startFetch(){
  const job={key:preKey(),list:[],done:false,err:null,used:false,waiters:[]};
@@ -2097,15 +2174,15 @@ async function goRun(){
  let mi=0;$("hint").textContent=sample?WAITMSG[0]:"Skiltet ruller …";clearInterval(goMt);goMt=setInterval(()=>{if(sample)$("hint").textContent=WAITMSG[++mi%WAITMSG.length]},1400);
  const t0=performance.now();let list=null,note="";
  let job=null;
- if(sample&&ans.kilde!=="sjekket"){job=pre&&!pre.used&&pre.key===preKey()&&!(pre.done&&(pre.err||!pre.list.length))?pre:startFetch();job.used=true;pre=null;
+ if(lik.length&&SITE){const v=await likTrekk();list=v.list;note=v.note}else  if(sample&&ans.kilde!=="sjekket"){job=pre&&!pre.used&&pre.key===preKey()&&!(pre.done&&(pre.err||!pre.list.length))?pre:startFetch();job.used=true;pre=null;
   await Promise.race([firstItem(job),wait(9000)]);const kn=known();list=job.list.filter(f=>!kn.has(norm(f.t)));
   if(!list.length&&!job.done){await Promise.race([job.promise,wait(5000)]);list=job.list.filter(f=>!kn.has(norm(f.t)))}
   if(job.err&&!list.length)note=errNote(job.err)}
- if(!list||!list.length){const L=local(),T=prof.today&&prof.today.date===todayStr()?new Set((prof.today.seen||[]).map(norm)):new Set(),N=L.filter(f=>!T.has(norm(f.t)));list=velg(N.length>3?N:L,4);job=null}
- list=list.slice();
+ if((!list||!list.length)&&!(lik.length&&SITE)){const L=local(),T=prof.today&&prof.today.date===todayStr()?new Set((prof.today.seen||[]).map(norm)):new Set(),N=L.filter(f=>!T.has(norm(f.t)));list=velg(N.length>3?N:L,4);job=null}
+ list=list.slice();if(lik.length&&!SITE&&job)list=list.map(f=>({...f,hv:{p:lik.map(x=>x.t).join(" og "),t:f.why||""}}));
  const min=RM?300:900,el=performance.now()-t0;if(el<min)await wait(min-el);
  clearInterval(goMt);
- if(!list.length){await reelLand("Ingen treff");$("mach").classList.remove("fast");$("gowrap").classList.remove("fast");if(M3)M3.spin(false);$("hint").textContent="Fant ingenting med disse valgene. Prøv et annet humør, eller «Kan leie» under Juster.";GO.busy(false);spinning=false;return}
+ if(!list.length){await reelLand("Ingen treff");$("mach").classList.remove("fast");$("gowrap").classList.remove("fast");if(M3)M3.spin(false);$("hint").textContent=lik.length?"Fant ingenting som ligner med disse valgene. Prøv «Begge» over knappen, eller en annen tittel.":"Fant ingenting med disse valgene. Prøv et annet humør, eller «Kan leie» under Juster.";GO.busy(false);spinning=false;return}
  await reelLand(list[0].t);
  $("mach").classList.remove("fast");$("gowrap").classList.remove("fast");$("gowrap").classList.add("flash");setTimeout(()=>$("gowrap").classList.remove("flash"),1400);GO.burst("win");SFX.ding();if(!(M3&&M3.rull))buzz([30,50,90]);if(M3){M3.spin(false);M3.party()}if(!(M3&&M3.rull))confetti(M3?$("m3"):$("win"));
  const g=G(),h=new Date().getHours();g.spins++;if(h>=23||h<4)g.night=true;if(new Date().getMonth()===11)g.xmas=true;
@@ -3081,7 +3158,7 @@ requestAnimationFrame(()=>setTimeout(startMachine,40));
 /* ---- katalog fra databasen (oppdateres hver uke) ---- */
 const fid=(t,y)=>(String(t).toLowerCase().replace(/æ/g,"ae").replace(/ø/g,"o").replace(/å/g,"a").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,60)||"x")+(+y?"-"+(+y):"");
 let PRIS={};
-function katF(x){return{t:x.t.trim().slice(0,80),y:+x.y||"",k:x.k==="serie"?"serie":"film",g:String(x.g||"").slice(0,60),min:+x.min||0,imdb:String(x.imdb||"").slice(0,6),rt:String(x.rt||"").slice(0,20),mc:String(x.mc||"").slice(0,4),lb:String(x.lb||"").slice(0,4),p:(PLAT[x.p]||x.p==="leie")?x.p:"",s:/^\d{4}-\d{2}$/.test(x.s||"")?x.s:"",nye:!!x.nye,d:String(x.d||"").slice(0,300),h:String(x.h||"").slice(0,620),pr:String(x.pr||"").slice(0,140),chk:String(x.chk||"").slice(0,30),ts:+x.ts||0,mood:Array.isArray(x.mood)?x.mood.filter(m=>MOODC[m]).slice(0,4):[],ps:Array.isArray(x.ps)?x.ps.filter(k=>PLAT[k]).slice(0,9):[],pop:+x.pop||0,fs:+x.fs||0,tm:String(x.tm||"").slice(0,4),la:String(x.la||"").slice(0,3),gs:String(x.gs||"").slice(0,120),hl:x.hl==="en"?"en":"",rd:+x.rd||0,ot:String(x.ot||"").slice(0,80),ii:/^tt\d+$/.test(x.ii||"")?x.ii:"",id:/^(movie|tv):\d+$/.test(x.id||"")?x.id:""}}
+function katF(x){return{t:x.t.trim().slice(0,80),y:+x.y||"",k:x.k==="serie"?"serie":"film",g:String(x.g||"").slice(0,60),min:+x.min||0,imdb:String(x.imdb||"").slice(0,6),rt:String(x.rt||"").slice(0,20),mc:String(x.mc||"").slice(0,4),lb:String(x.lb||"").slice(0,4),p:(PLAT[x.p]||x.p==="leie")?x.p:"",s:/^\d{4}-\d{2}$/.test(x.s||"")?x.s:"",nye:!!x.nye,d:String(x.d||"").slice(0,300),h:String(x.h||"").slice(0,620),pr:String(x.pr||"").slice(0,140),chk:String(x.chk||"").slice(0,30),ts:+x.ts||0,mood:Array.isArray(x.mood)?x.mood.filter(m=>MOODC[m]).slice(0,4):[],ps:Array.isArray(x.ps)?x.ps.filter(k=>PLAT[k]).slice(0,9):[],pop:+x.pop||0,fs:+x.fs||0,tm:String(x.tm||"").slice(0,4),la:String(x.la||"").slice(0,3),gs:String(x.gs||"").slice(0,120),hl:x.hl==="en"?"en":"",rd:+x.rd||0,ot:String(x.ot||"").slice(0,80),vc:+x.vc||0,ii:/^tt\d+$/.test(x.ii||"")?x.ii:"",id:/^(movie|tv):\d+$/.test(x.id||"")?x.id:""}}
 function addCat(x,fast){
  if(!x||typeof x.t!=="string"||!x.t.trim()||!norm(x.t))return 0;
  const f=katF(x);
@@ -3093,6 +3170,9 @@ async function loadSiteCatalog(){
  if(window.claude)return 0;
  try{
   const r=await fetch("data/catalog.json",{cache:"no-cache"});if(!r.ok)return 0;const j=await r.json();
+  const hent=async()=>{try{const r2=await fetch("data/hale.json",{cache:"no-cache"});if(!r2.ok)return;const h=(await r2.json()).titles||[];const har=new Set(CAT.map(f=>f.id).filter(Boolean)),t=Date.parse(j.updated)||0;
+   for(let i=0;i<h.length;i+=1500){for(const x of h.slice(i,i+1500)){if(har.has(x.id))continue;x.ts=t;x.p=x.p||x.ps[0];x.pr="Inkludert i "+x.ps.map(k=>PLAT[k]).filter(Boolean).join(", ");addCat(x,true)}await wait(30)}katM=null;alM=null}catch(e){}};
+  setTimeout(hent,2500);
   const ts=Date.parse(j.updated)||0,nk=x=>norm(x.t)+"|"+(x.y||""),stor=(j.titles||[]).length>1000,have=new Map(CAT.map((c,i)=>[nk(c),i])),truffet=new Set();let n=0;
   for(const x of (j.titles||[])){if(!x||typeof x.t!=="string"||!norm(x.t))continue;x.ts=ts;if(!x.p&&x.ps)x.p=x.ps[0];if(!x.pr&&x.ps&&x.ps.length)x.pr="Inkludert i "+x.ps.map(k=>PLAT[k]).filter(Boolean).join(", ");
    const i=have.get(nk(x));if(i!=null&&truffet.has(CAT[i]))continue;if(i!=null){const f=katF(x),o=CAT[i];for(const k in f)if(f[k]!==""&&f[k]!==0||k==="p"||k==="nye")o[k]=f[k];truffet.add(o);n++;continue}n+=addCat(x,true);have.set(nk(x),CAT.length-1);truffet.add(CAT[CAT.length-1])}

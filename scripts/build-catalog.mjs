@@ -142,6 +142,9 @@ async function main() {
     fresh++;
   } }));
   console.log("Nye titler hentet:", fresh);
+  // kommer veldig mange på én gang, er det utvalget som er utvidet, ikke nyheter: da teller bare ferske utgivelser som nye
+  const perTid = {}; for (const k in details) if (details[k].fs) perTid[details[k].fs] = (perTid[details[k].fs] || 0) + 1;
+  for (const k in details) { const d = details[k]; if (perTid[d.fs] > 600) { const t = Date.parse(d.date || "") || 0; d.fs = t > d.fs - 42 * 864e5 && t <= NOW ? t : 0; } }
 
   // 4) Tall fra OMDb: først titler uten tall, så de mest populære med gamle tall
   if (OMDB_BUDGET) {
