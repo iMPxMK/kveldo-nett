@@ -4,16 +4,15 @@
 // OMDb (IMDb-, Rotten Tomatoes- og Metacritic-tall).
 // Trenger to hemmeligheter i GitHub: TMDB_TOKEN og OMDB_KEY.
 
-import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { readFile, writeFile, mkdir, rm } from "node:fs/promises";
 
 const TMDB = process.env.TMDB_TOKEN;
 const OMDB = process.env.OMDB_KEY;
 if (!TMDB) { console.error("Mangler TMDB_TOKEN"); process.exit(1); }
 
 const REGION = "NO";
-const PAGES_POPULAR = { movie: 200, tv: 100 };   // 20 titler per side: inntil 4000 filmer og 2000 serier per tjeneste
-const PAGES_NEW = { movie: 8, tv: 6 };
-const MIN_VOTES = { movie: 20, tv: 10 };       // filtrer bort ukjente småtitler
+const MAX_PAGES = 500;                         // 20 titler per side; 500 er TMDBs egen grense, så i praksis hele utvalget
+const MIN_VOTES = key => (key === "nrk" || key === "tv2" ? 0 : 3);   // norske tjenester: ta med alt
 const OMDB_BUDGET = OMDB ? 950 : 0;            // gratisnøkkel: 1 000 per døgn
 const RATING_MAX_AGE = y => (y >= new Date().getFullYear() - 1 ? 10 : 45) * 864e5;   // nye filmer oftere, eldre sjeldnere
 const NOW = Date.now();
@@ -84,15 +83,14 @@ async function main() {
     for (const type of ["movie", "tv"]) {
       const dateKey = type === "movie" ? "primary_release_date" : "first_air_date";
       const runs = [
-        { sort_by: "popularity.desc", pages: PAGES_POPULAR[type] },
-        { sort_by: `${dateKey}.desc`, pages: PAGES_NEW[type], [`${dateKey}.lte`]: TODAY, "vote_count.gte": 3 },
+        { sort_by: "popularity.desc", pages: MAX_PAGES, [`${dateKey}.lte`]: TODAY },
       ];
       for (const run of runs) {
         for (let page = 1; page <= run.pages; page++) {
           const { pages, ...extra } = run;
           const res = await tmdb(`/discover/${type}`, {
             watch_region: REGION, with_watch_providers: pid, with_watch_monetization_types: "flatrate|free|ads",
-            language: "nb-NO", page, "vote_count.gte": MIN_VOTES[type], ...extra,
+            language: "nb-NO", page, "vote_count.gte": MIN_VOTES(key), ...extra,
           });
           const list = res?.results || [];
           for (const x of list) {
@@ -202,12 +200,21 @@ async function main() {
 
   await writeFile("data/details.json", JSON.stringify(details));
   await writeFile("data/ratings.json", JSON.stringify(ratings));
-  await writeFile("data/handling.json", JSON.stringify(handling));
+  const DELER = 256, hd = Array.from({ length: DELER }, () => ({}));
+  for (const id in handling) hd[+id.split(":")[1] % DELER][id] = handling[id];
+  await rm("data/handling", { recursive: true, force: true }); await mkdir("data/handling", { recursive: true });
+  for (let i = 0; i < DELER; i++) await writeFile(`data/handling/${i}.json`, JSON.stringify(hd[i]));
+  await rm("data/handling.json", { force: true });
+  // kjernen åpner først på mobil; de smaleste titlene lastes rett etterpå
+  const kjent = x => (x.vc || 0) >= 17 || x.nye || x.imdb || ["no", "nb", "nn"].includes(x.la);
+  const kjerne = out.filter(kjent), hale = out.filter(x => !kjent(x));
   const newTonight = out.filter(x => x.fs && x.fs >= NOW - 864e5).length;
   await writeFile("data/catalog.json", JSON.stringify({ newTonight,
     updated: new Date().toISOString(), region: REGION, count: out.length,
-    source: "TMDB og JustWatch (strømmedata), OMDb (ratinger)", titles: out,
+    source: "TMDB og JustWatch (strømmedata), OMDb (ratinger)", titles: kjerne,
   }));
+  await writeFile("data/hale.json", JSON.stringify({ updated: new Date().toISOString(), titles: hale }));
+  console.log("Kjerne:", kjerne.length, "hale:", hale.length);
   const per = Object.fromEntries(SERVICES.map(([k]) => [k, out.filter(x => x.ps.includes(k)).length]));
   console.log("Katalog skrevet:", out.length, "titler", per, "TMDB-kall:", calls);
 }

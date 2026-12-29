@@ -36,6 +36,7 @@ const TEMA = JSON.parse(await readFile(new URL("./temaer.json", import.meta.url)
 async function main() {
   const cat = await readJSON("data/catalog.json", null), details = await readJSON("data/details.json", {});
   if (!cat?.titles?.length) throw new Error("Mangler katalogen");
+  cat.titles.push(...((await readJSON("data/hale.json", null))?.titles || []));
   const T = await readJSON("data/traits.json", { kw: {}, folk: {}, t: {} });
 
   if (!LOCAL) {
@@ -88,7 +89,7 @@ async function main() {
   });
   const NEAR = new Set(["en", "no", "nb", "nn", "sv", "da"]);
   const fam = g => new Set(g.flatMap(x => x === 10759 ? [28, 12] : x === 10765 ? [878, 14] : x === 10768 ? [10752] : [x]));
-  const DELER = 64, del = Array.from({ length: DELER }, () => ({})), sok = []; let antall = 0;
+  const DELER = 256, del = Array.from({ length: DELER }, () => ({})), sok = []; let antall = 0;
   for (const k of all) {
     const a = T.t[k], [ty] = k.split(":"), S = new Map(), add = (i, v) => S.set(i, (S.get(i) || 0) + v);
     a.r.forEach((r, p) => { const i = pos.get(`${ty}:${r}`); if (i != null) add(i, 2.6 * (1 - p / 30)); });
@@ -106,6 +107,7 @@ async function main() {
       const gb = fam(b.g), sh = [...ga].filter(g => gb.has(g)).length, un = new Set([...ga, ...gb]).size || 1; let s = s0 + 1.5 * sh / un;
       if (ga.size && !sh) s -= 1; if (ga.has(35) !== gb.has(35)) s -= .35; if (ga.has(16) !== gb.has(16)) s -= .9; if (ga.has(99) !== gb.has(99)) s -= 1.2; if (ga.has(27) !== gb.has(27)) s -= .4;
       if (!NEAR.has(b.l) && b.l !== a.l) s -= .7;
+      if (b.v < 30) s -= .5;            // lite kjent: må ligne mer for å komme med
       if (s >= 1.25) rows.push([i, s]);
     }
     rows.sort((x, y) => y[1] - x[1]);
