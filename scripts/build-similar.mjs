@@ -98,7 +98,7 @@ async function main() {
     for (const [i, n] of co) add(i, 2.4 * n / Math.sqrt(a.r.length * info[i].t.r.length));
     const kws = new Map(); for (const w of a.w) for (const i of inv.w.get(w) || []) kws.set(i, (kws.get(i) || 0) + idf(w) ** 2);
     for (const [i, n] of kws) add(i, 5 * n / (Math.max(len(a), 9) * Math.max(len(info[i].t), 9)));
-    for (const p of a.d) for (const i of inv.d.get(p) || []) add(i, 1.1);
+    for (const p of a.d) for (const i of inv.d.get(p) || []) add(i, ty === "movie" ? 1.45 : 1.1);
     const cs = new Map(); for (const p of a.c) for (const i of inv.c.get(p) || []) cs.set(i, (cs.get(i) || 0) + 1);
     for (const [i, n] of cs) add(i, Math.min(.8, n * .35));
     const ga = fam(a.g), rows = [];
@@ -107,11 +107,12 @@ async function main() {
       const gb = fam(b.g), sh = [...ga].filter(g => gb.has(g)).length, un = new Set([...ga, ...gb]).size || 1; let s = s0 + 1.5 * sh / un;
       if (ga.size && !sh) s -= 1; if (ga.has(35) !== gb.has(35)) s -= .35; if (ga.has(16) !== gb.has(16)) s -= .9; if (ga.has(99) !== gb.has(99)) s -= 1.2; if (ga.has(27) !== gb.has(27)) s -= .4;
       if (!NEAR.has(b.l) && b.l !== a.l) s -= .7;
+      const v = parseFloat(String(e.x.imdb || e.x.tm || "").replace(",", ".")); s += v ? Math.max(-.6, Math.min(.35, (v - 6.4) * .2)) : -.2;
       if (b.v < 30) s -= .5;            // lite kjent: må ligne mer for å komme med
       if (s >= 1.25) rows.push([i, s]);
     }
     rows.sort((x, y) => y[1] - x[1]);
-    const same = rows.filter(r => ids[r[0]].startsWith(ty)).slice(0, 20), other = rows.filter(r => !ids[r[0]].startsWith(ty)).slice(0, 10), flat = [];
+    const same = rows.filter(r => ids[r[0]].startsWith(ty)).slice(0, 26), other = rows.filter(r => !ids[r[0]].startsWith(ty)).slice(0, 10), flat = [];
     for (const [i, s] of [...same, ...other]) {
       const b = info[i].t, why = [], d = a.d.find(p => b.d.includes(p)), c = a.c.filter(p => b.c.includes(p));
       if (d) why.push((ty === "movie" ? "samme regissør: " : "samme skaper: ") + T.folk[d]);
